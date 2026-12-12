@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { Providers } from "@/components/providers";
@@ -36,6 +36,10 @@ export default async function LocaleLayout({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
+
+  // Lets next-intl read the locale without request headers, so pages under
+  // this layout can be rendered statically at build time
+  setRequestLocale(locale);
 
   // Providing all messages to the client
   const messages = await getMessages();

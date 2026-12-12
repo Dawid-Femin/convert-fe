@@ -1,4 +1,6 @@
+import { use } from "react";
 import { useTranslations } from 'next-intl';
+import { setRequestLocale } from 'next-intl/server';
 import { Link } from "@/i18n/navigation";
 import { ImageIcon, FileDown, Video, Music } from "lucide-react";
 import {
@@ -8,7 +10,13 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 
-export default function HomePage() {
+export default function HomePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  // Needed in every server page using next-intl for static rendering
+  setRequestLocale(use(params).locale);
   const t = useTranslations('HomePage');
 
   const tools = [
