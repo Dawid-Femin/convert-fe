@@ -44,7 +44,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "HelpPage" });
-  return { title: t("metaTitle"), description: t("subtitle") };
+  return { title: t("title"), description: t("subtitle") };
 }
 
 export default function HelpPage({

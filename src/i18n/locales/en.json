@@ -153,7 +153,6 @@
     "uploadFailed": "Upload failed"
   },
   "HelpPage": {
-    "metaTitle": "Help - Media Converter",
     "title": "Help",
     "subtitle": "Supported formats, limits and what happens to your files",
     "formats": {
