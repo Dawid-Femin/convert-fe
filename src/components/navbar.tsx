@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from 'next-intl';
@@ -29,15 +29,16 @@ export function Navbar() {
     { href: `/${locale}/docs`, label: t('docs') },
   ];
 
-  useLockBodyScroll(open);
-
   const isDesktop = useMediaQuery("(min-width: 640px)");
 
-  useEffect(() => {
-    if (isDesktop && open) {
-      setOpen(false);
-    }
-  }, [isDesktop, open]);
+  // Close the overlay when the viewport grows past the sm breakpoint.
+  // Adjusting state during render (instead of in an effect) avoids an
+  // extra render pass: https://react.dev/learn/you-might-not-need-an-effect
+  if (isDesktop && open) {
+    setOpen(false);
+  }
+
+  useLockBodyScroll(open);
 
   return (
     <>
