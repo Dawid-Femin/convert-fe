@@ -70,7 +70,7 @@ const AUDIO_EXTRACT_FORMATS = ["mp3", "wav", "flac", "aac", "ogg"];
 const POLL_INTERVAL = 1500;
 
 const RESOLUTIONS = [
-  { label: "Original", value: "" },
+  { label: "", value: "" }, // label comes from translations (Resolutions.original)
   { label: "1920×1080", value: "1920x1080" },
   { label: "1280×720", value: "1280x720" },
   { label: "854×480", value: "854x480" },
@@ -133,6 +133,8 @@ function baseName(filename: string) {
 export default function VideoPage() {
   const t = useTranslations('VideoPage');
   const tCommon = useTranslations('Common');
+  const tResolutions = useTranslations('Resolutions');
+  const tWarnings = useTranslations('ConversionWarnings');
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState("");
   const [dragOver, setDragOver] = useState(false);
@@ -221,7 +223,7 @@ export default function VideoPage() {
           .catch(() => {});
       }
     },
-    [globalFormat, updateFile],
+    [globalFormat, updateFile, t],
   );
 
   const removeFile = useCallback((id: string) => {
@@ -257,10 +259,10 @@ export default function VideoPage() {
         );
         updateFile(entry.id, { status: "pending", jobId });
       } catch {
-        updateFile(entry.id, { status: "failed", error: "Upload failed" });
+        updateFile(entry.id, { status: "failed", error: t('uploadFailed') });
       }
     }
-  }, [files, updateFile]);
+  }, [files, updateFile, t]);
 
   const downloadFile = (entry: FileEntry) => {
     if (!entry.result) return;
@@ -390,7 +392,7 @@ export default function VideoPage() {
                         {f.toUpperCase()}
                       </SelectItem>
                     ))}
-                    <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Audio only</div>
+                    <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{t('audioOnly')}</div>
                     {formats?.output.filter((f) => AUDIO_EXTRACT_FORMATS.includes(f)).map((f) => (
                       <SelectItem key={f} value={f}>
                         {f.toUpperCase()}
@@ -404,7 +406,7 @@ export default function VideoPage() {
                   disabled={isProcessing || readyCount === 0}
                 >
                   {isProcessing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  {isProcessing ? "Processing..." : `Convert (${readyCount})`}
+                  {isProcessing ? t('processing') : t('convertCount', { count: readyCount })}
                 </Button>
 
                 <div className="flex-1" />
@@ -453,7 +455,7 @@ export default function VideoPage() {
                           disabled={entry.status !== "ready"}
                         >
                           <SelectTrigger className="w-28 shrink-0">
-                            <SelectValue placeholder="Format" />
+                            <SelectValue placeholder={t('format')} />
                           </SelectTrigger>
                           <SelectContent>
                             {formats?.output
@@ -463,7 +465,7 @@ export default function VideoPage() {
                                   {f.toUpperCase()}
                                 </SelectItem>
                               ))}
-                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Audio only</div>
+                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{t('audioOnly')}</div>
                             {formats?.output
                               .filter((f) => AUDIO_EXTRACT_FORMATS.includes(f))
                               .map((f) => (
@@ -504,10 +506,10 @@ export default function VideoPage() {
 
                         <span className="w-24 text-xs text-center shrink-0">
                           {entry.status === "ready" && (
-                            <span className="text-muted-foreground">Ready</span>
+                            <span className="text-muted-foreground">{tCommon('ready')}</span>
                           )}
                           {entry.status === "uploading" && (
-                            <span className="text-muted-foreground">Uploading…</span>
+                            <span className="text-muted-foreground">{tCommon('uploading')}</span>
                           )}
                           {(entry.status === "pending" || entry.status === "active") && (
                             <span className="flex items-center justify-center gap-1">
@@ -516,10 +518,10 @@ export default function VideoPage() {
                             </span>
                           )}
                           {entry.status === "completed" && (
-                            <span className="text-green-600">Done</span>
+                            <span className="text-green-600">{tCommon('done')}</span>
                           )}
                           {entry.status === "failed" && (
-                            <span className="text-red-600" title={entry.error}>Error</span>
+                            <span className="text-red-600" title={entry.error}>{tCommon('error')}</span>
                           )}
                         </span>
 
@@ -528,7 +530,7 @@ export default function VideoPage() {
                             size="icon"
                             variant="ghost"
                             onClick={() => downloadFile(entry)}
-                            aria-label="Download"
+                            aria-label={t('download')}
                           >
                             <Download className="h-4 w-4" />
                           </Button>
@@ -538,7 +540,7 @@ export default function VideoPage() {
                             variant="ghost"
                             onClick={() => removeFile(entry.id)}
                             disabled={entry.status !== "ready"}
-                            aria-label="Remove"
+                            aria-label={t('remove')}
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -562,7 +564,7 @@ export default function VideoPage() {
                             <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
                               <div className="flex items-center gap-3">
                                 <span className="text-xs text-muted-foreground w-20 shrink-0">
-                                  CRF: {entry.quality}
+                                  {t('crf', { crf: entry.quality })}
                                 </span>
                                 <Slider
                                   min={0}
@@ -576,7 +578,7 @@ export default function VideoPage() {
                                 />
                               </div>
                               <span className="text-xs text-muted-foreground">
-                                Lower value = better quality, larger file
+                                {t('crfHint')}
                               </span>
                             </div>
                           )}
@@ -585,12 +587,12 @@ export default function VideoPage() {
                             onValueChange={(v) => updateFile(entry.id, { resolution: v ?? "" })}
                           >
                             <SelectTrigger className="w-36 shrink-0">
-                              <SelectValue placeholder="Resolution" />
+                              <SelectValue placeholder={t('resolution')} />
                             </SelectTrigger>
                             <SelectContent>
                               {RESOLUTIONS.map((r) => (
                                 <SelectItem key={r.value} value={r.value || "original"}>
-                                  {r.label}
+                                  {r.value ? r.label : tResolutions('original')}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -613,8 +615,8 @@ export default function VideoPage() {
                           >
                             <Scissors className="h-3 w-3 mr-1" />
                             {entry.trimEnabled
-                              ? `Trim: ${formatTime(entry.trimStart)} – ${formatTime(entry.trimEnd)}`
-                              : "Trim"}
+                              ? t('trimRange', { start: formatTime(entry.trimStart), end: formatTime(entry.trimEnd) })
+                              : t('trim')}
                           </Button>
                           {entry.trimEnabled && (
                             <div className="flex items-center gap-3">
@@ -644,7 +646,7 @@ export default function VideoPage() {
                       {entry.resolution && entry.resolution !== "original" && (
                         <ConversionWarnings
                           warnings={[]}
-                          infos={["Upscaling won't improve quality — it will only increase file size"]}
+                          infos={[tWarnings('upscalingWarning')]}
                         />
                       )}
 

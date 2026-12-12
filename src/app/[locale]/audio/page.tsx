@@ -150,7 +150,7 @@ export default function AudioPage() {
       }
       setFiles((prev) => [...prev, ...entries]);
     },
-    [globalFormat],
+    [globalFormat, t],
   );
 
   const removeFile = useCallback((id: string) => {
@@ -182,10 +182,10 @@ export default function AudioPage() {
         );
         updateFile(entry.id, { status: "pending", jobId });
       } catch {
-        updateFile(entry.id, { status: "failed", error: "Upload failed" });
+        updateFile(entry.id, { status: "failed", error: t('uploadFailed') });
       }
     }
-  }, [files, updateFile]);
+  }, [files, updateFile, t]);
 
   const downloadFile = (entry: FileEntry) => {
     if (!entry.result) return;
@@ -239,9 +239,9 @@ export default function AudioPage() {
 
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>Audio Converter</CardTitle>
+          <CardTitle>{t('cardTitle')}</CardTitle>
           <CardDescription>
-            Upload audio files and convert them to different formats
+            {t('cardDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -321,7 +321,7 @@ export default function AudioPage() {
                   disabled={isProcessing || readyCount === 0}
                 >
                   {isProcessing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  {isProcessing ? "Processing..." : `Convert (${readyCount})`}
+                  {isProcessing ? t('processing') : t('convertCount', { count: readyCount })}
                 </Button>
 
                 <div className="flex-1" />
@@ -367,7 +367,7 @@ export default function AudioPage() {
                           disabled={entry.status !== "ready"}
                         >
                           <SelectTrigger className="w-28 shrink-0">
-                            <SelectValue placeholder="Format" />
+                            <SelectValue placeholder={t('format')} />
                           </SelectTrigger>
                           <SelectContent>
                             {formats?.output
@@ -410,10 +410,10 @@ export default function AudioPage() {
 
                         <span className="w-24 text-xs text-center shrink-0">
                           {entry.status === "ready" && (
-                            <span className="text-muted-foreground">Ready</span>
+                            <span className="text-muted-foreground">{tCommon('ready')}</span>
                           )}
                           {entry.status === "uploading" && (
-                            <span className="text-muted-foreground">Uploading…</span>
+                            <span className="text-muted-foreground">{tCommon('uploading')}</span>
                           )}
                           {(entry.status === "pending" || entry.status === "active") && (
                             <span className="flex items-center justify-center gap-1">
@@ -422,10 +422,10 @@ export default function AudioPage() {
                             </span>
                           )}
                           {entry.status === "completed" && (
-                            <span className="text-green-600">Done</span>
+                            <span className="text-green-600">{tCommon('done')}</span>
                           )}
                           {entry.status === "failed" && (
-                            <span className="text-red-600" title={entry.error}>Error</span>
+                            <span className="text-red-600" title={entry.error}>{tCommon('error')}</span>
                           )}
                         </span>
 
@@ -434,7 +434,7 @@ export default function AudioPage() {
                             size="icon"
                             variant="ghost"
                             onClick={() => downloadFile(entry)}
-                            aria-label="Download"
+                            aria-label={t('download')}
                           >
                             <Download className="h-4 w-4" />
                           </Button>
@@ -444,7 +444,7 @@ export default function AudioPage() {
                             variant="ghost"
                             onClick={() => removeFile(entry.id)}
                             disabled={entry.status !== "ready"}
-                            aria-label="Remove"
+                            aria-label={t('remove')}
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -463,7 +463,7 @@ export default function AudioPage() {
                       {showBitrate && (
                         <div className="flex items-center gap-3 pl-13">
                           <span className="text-xs text-muted-foreground w-24 shrink-0">
-                            Bitrate: {entry.bitrate} kbps
+                            {t('bitrate', { bitrate: entry.bitrate })}
                           </span>
                           <Slider
                             min={32}
