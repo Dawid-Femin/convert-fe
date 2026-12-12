@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from 'next-intl';
 import { ImageIcon, FileDown, Video, Music } from "lucide-react";
 import {
   Card,
@@ -7,40 +8,46 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 
-const tools = [
-  {
-    href: "/image",
-    icon: ImageIcon,
-    title: "Image Converter",
-    description: "Convert between JPEG, PNG, WebP, AVIF, TIFF and more",
-  },
-  {
-    href: "/compress",
-    icon: FileDown,
-    title: "Image Compressor",
-    description: "Reduce file size while keeping the same format",
-  },
-  {
-    href: "/video",
-    icon: Video,
-    title: "Video Converter",
-    description: "Convert between MP4, WebM, AVI, MOV, MKV and more",
-  },
-  {
-    href: "/audio",
-    icon: Music,
-    title: "Audio Converter",
-    description: "Convert between MP3, WAV, FLAC, AAC, OGG and more",
-  },
-];
+export default function HomePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const t = useTranslations('HomePage');
 
-export default function HomePage() {
+  const tools = [
+    {
+      href: "/image",
+      icon: ImageIcon,
+      title: t('imageConverter.title'),
+      description: t('imageConverter.description'),
+    },
+    {
+      href: "/compress",
+      icon: FileDown,
+      title: t('imageCompressor.title'),
+      description: t('imageCompressor.description'),
+    },
+    {
+      href: "/video",
+      icon: Video,
+      title: t('videoConverter.title'),
+      description: t('videoConverter.description'),
+    },
+    {
+      href: "/audio",
+      icon: Music,
+      title: t('audioConverter.title'),
+      description: t('audioConverter.description'),
+    },
+  ];
+
   return (
     <main className="flex-1 flex flex-col items-center p-4 gap-8 max-w-4xl mx-auto w-full">
       <section className="w-full rounded-lg border bg-gradient-to-br from-muted/50 to-muted px-6 py-12 text-center">
-        <h1 className="text-3xl font-bold tracking-tight">Media Converter</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
         <p className="mt-3 text-muted-foreground">
-          Free, fast and private — convert and compress your files right in the browser.
+          {t('subtitle')}
         </p>
       </section>
 
