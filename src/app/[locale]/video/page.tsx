@@ -69,6 +69,8 @@ function targetFormatPatch(targetFormat: string): { targetFormat: string; qualit
 const AUDIO_EXTRACT_FORMATS = ["mp3", "wav", "flac", "aac", "ogg"];
 const POLL_INTERVAL = 1500;
 
+const ORIGINAL_RESOLUTION = "original";
+
 const RESOLUTIONS = [
   { label: "", value: "" }, // label comes from translations (Resolutions.original)
   { label: "1920×1080", value: "1920x1080" },
@@ -135,6 +137,11 @@ export default function VideoPage() {
   const tCommon = useTranslations('Common');
   const tResolutions = useTranslations('Resolutions');
   const tWarnings = useTranslations('ConversionWarnings');
+  // value -> label, also passed to <Select items> so the trigger shows the label
+  const resolutionItems = RESOLUTIONS.map((r) => ({
+    value: r.value || ORIGINAL_RESOLUTION,
+    label: r.value ? r.label : tResolutions('original'),
+  }));
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState("");
   const [dragOver, setDragOver] = useState(false);
@@ -583,16 +590,21 @@ export default function VideoPage() {
                             </div>
                           )}
                           <Select
-                            value={entry.resolution || null}
-                            onValueChange={(v) => updateFile(entry.id, { resolution: v ?? "" })}
+                            // "" in state means original size; ORIGINAL_RESOLUTION exists only as
+                            // the Select item value, so it is never sent to the backend.
+                            value={entry.resolution || ORIGINAL_RESOLUTION}
+                            items={resolutionItems}
+                            onValueChange={(v) =>
+                              updateFile(entry.id, { resolution: v && v !== ORIGINAL_RESOLUTION ? v : "" })
+                            }
                           >
                             <SelectTrigger className="w-36 shrink-0">
                               <SelectValue placeholder={t('resolution')} />
                             </SelectTrigger>
                             <SelectContent>
-                              {RESOLUTIONS.map((r) => (
-                                <SelectItem key={r.value} value={r.value || "original"}>
-                                  {r.value ? r.label : tResolutions('original')}
+                              {resolutionItems.map((r) => (
+                                <SelectItem key={r.value} value={r.value}>
+                                  {r.label}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -643,7 +655,7 @@ export default function VideoPage() {
                         </div>
                       )}
 
-                      {entry.resolution && entry.resolution !== "original" && (
+                      {entry.resolution && (
                         <ConversionWarnings
                           warnings={[]}
                           infos={[tWarnings('upscalingWarning')]}
