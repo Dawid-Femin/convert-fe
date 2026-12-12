@@ -1,18 +1,11 @@
 import createMiddleware from 'next-intl/middleware';
-import { locales, defaultLocale } from './i18n/config';
+import { routing } from './i18n/routing';
 
-export default createMiddleware({
-  // A list of all locales that are supported
-  locales,
-
-  // Used when no locale matches
-  defaultLocale,
-
-  // Automatically redirect to the default locale if no locale is specified
-  localePrefix: 'always'
-});
+export default createMiddleware(routing);
 
 export const config = {
-  // Match only internationalized pathnames
-  matcher: ['/', '/(pl|en)/:path*']
+  // All pathnames except API routes, Next.js internals and files with an
+  // extension (favicon.ico, images...). Paths without a locale, e.g. /video,
+  // are redirected to the preferred locale instead of returning 404.
+  matcher: '/((?!api|trpc|_next|_vercel|.*\\..*).*)',
 };

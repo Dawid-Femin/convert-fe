@@ -1,8 +1,7 @@
 "use client";
 
-import { usePathname, useRouter } from 'next/navigation';
 import { useTransition } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Globe } from 'lucide-react';
 import {
   Select,
@@ -11,7 +10,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { locales, localeNames, type Locale } from '@/i18n/config';
+import { localeNames, type Locale } from '@/i18n/config';
+import { routing } from '@/i18n/routing';
+import { usePathname, useRouter } from '@/i18n/navigation';
 
 export function LanguageSelector() {
   const t = useTranslations('Navigation');
@@ -19,20 +20,14 @@ export function LanguageSelector() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  // Extract current locale from pathname
-  const currentLocale = pathname.split('/')[1] as Locale;
+  const currentLocale = useLocale();
 
   const handleLanguageChange = (newLocale: string | null) => {
     if (isPending || !newLocale) return;
 
     startTransition(() => {
-      // Replace locale in pathname
-      const segments = pathname.split('/');
-      segments[1] = newLocale;
-      const newPathname = segments.join('/');
-      
-      router.push(newPathname);
-      router.refresh();
+      // pathname has no locale prefix; the router adds the new one
+      router.push(pathname, { locale: newLocale as Locale });
     });
   };
 
@@ -52,7 +47,7 @@ export function LanguageSelector() {
         </div>
       </SelectTrigger>
       <SelectContent>
-        {locales.map((locale) => (
+        {routing.locales.map((locale) => (
           <SelectItem key={locale} value={locale}>
             {localeNames[locale]}
           </SelectItem>
