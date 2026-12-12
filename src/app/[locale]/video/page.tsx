@@ -114,6 +114,18 @@ function getVideoInfo(file: File): Promise<{ width: number; height: number; dura
   });
 }
 
+/**
+ * True when the chosen resolution is larger than the source video in either
+ * dimension. False for audio targets and when the source size is unknown
+ * (the browser could not read the video's metadata).
+ */
+function isUpscale(entry: FileEntry): boolean {
+  if (!entry.resolution || AUDIO_EXTRACT_FORMATS.includes(entry.targetFormat)) return false;
+  if (!entry.width || !entry.height) return false;
+  const [width, height] = entry.resolution.split("x").map(Number);
+  return width > entry.width || height > entry.height;
+}
+
 function formatTime(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -655,7 +667,7 @@ export default function VideoPage() {
                         </div>
                       )}
 
-                      {entry.resolution && (
+                      {isUpscale(entry) && (
                         <ConversionWarnings
                           warnings={[]}
                           infos={[tWarnings('upscalingWarning')]}
