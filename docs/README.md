@@ -98,6 +98,7 @@ convert-fe/
 │   │   ├── config.ts             # Locales and their display names
 │   │   ├── routing.ts            # defineRouting(): single routing config
 │   │   ├── navigation.ts         # Locale-aware Link, usePathname, useRouter
+│   │   ├── metadata.ts           # pageMetadata(): translated <title>/description
 │   │   ├── request.ts            # Loads messages for the request locale
 │   │   └── locales/              # en.json, pl.json
 │   ├── lib/

@@ -34,7 +34,7 @@
   },
   "HomePage": {
     "title": "Konwerter Multimediów",
-    "subtitle": "Darmowy, szybki i prywatny — konwertuj i kompresuj pliki bezpośrednio w przeglądarce.",
+    "subtitle": "Darmowy i szybki — konwertuj i kompresuj obrazy, wideo i audio online. Pliki są usuwane wkrótce po konwersji.",
     "imageConverter": {
       "title": "Konwerter Obrazów",
       "description": "Konwertuj między JPEG, PNG, WebP, AVIF, TIFF i innymi"
@@ -153,7 +153,6 @@
     "uploadFailed": "Wysyłanie nie powiodło się"
   },
   "HelpPage": {
-    "metaTitle": "Pomoc - Konwerter Multimediów",
     "title": "Pomoc",
     "subtitle": "Obsługiwane formaty, limity i co dzieje się z Twoimi plikami",
     "formats": {

@@ -34,7 +34,7 @@
   },
   "HomePage": {
     "title": "Media Converter",
-    "subtitle": "Free, fast and private — convert and compress your files right in the browser.",
+    "subtitle": "Free and fast — convert and compress images, video and audio online. Your files are deleted shortly after conversion.",
     "imageConverter": {
       "title": "Image Converter",
       "description": "Convert between JPEG, PNG, WebP, AVIF, TIFF and more"
@@ -153,7 +153,6 @@
     "uploadFailed": "Upload failed"
   },
   "HelpPage": {
-    "metaTitle": "Help - Media Converter",
     "title": "Help",
     "subtitle": "Supported formats, limits and what happens to your files",
     "formats": {
