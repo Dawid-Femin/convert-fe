@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
 import JSZip from "jszip";
 import { Upload, Download, Loader2, X, Trash2 } from "lucide-react";
@@ -66,6 +67,8 @@ function baseName(filename: string) {
 }
 
 export default function Home() {
+  const t = useTranslations('ImagePage');
+  const tCommon = useTranslations('Common');
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState<string>("");
   const [dragOver, setDragOver] = useState(false);
@@ -84,7 +87,7 @@ export default function Home() {
       const entries: FileEntry[] = [];
       for (const file of Array.from(incoming)) {
         if (file.size > MAX_FILE_SIZE) {
-          toast.error(`${file.name} exceeds 20MB limit`);
+          toast.error(t('exceedsLimit', { filename: file.name }));
           continue;
         }
         const sourceFormat = MIME_TO_FORMAT[file.type] ?? "";
@@ -135,7 +138,7 @@ export default function Home() {
         (f) => f.status !== "done" && f.targetFormat,
       );
       if (!toConvert.length) {
-        toast.error("No files ready to convert");
+        toast.error(t('noFilesReady'));
         return;
       }
 
@@ -157,7 +160,7 @@ export default function Home() {
         }),
       );
     },
-    onSuccess: () => toast.success("Conversion complete"),
+    onSuccess: () => toast.success(t('conversionComplete')),
   });
 
   const downloadFile = (entry: FileEntry) => {
@@ -203,17 +206,17 @@ export default function Home() {
   return (
     <main className="flex-1 flex flex-col items-center p-4 gap-6 max-w-4xl mx-auto w-full">
       <section className="w-full rounded-lg border bg-gradient-to-br from-muted/50 to-muted px-6 py-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">Convert your images in seconds</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Drop files below to convert between JPEG, PNG, WebP, AVIF and more — free, fast, and private.
+          {t('subtitle')}
         </p>
       </section>
 
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>Image Converter</CardTitle>
+          <CardTitle>{t('cardTitle')}</CardTitle>
           <CardDescription>
-            Upload images and convert them to different formats
+            {t('cardDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -240,8 +243,8 @@ export default function Home() {
           >
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
               <Upload className="h-8 w-8" />
-              <p>Drop images here or click to browse</p>
-              <p className="text-xs">JPEG, PNG, WebP, GIF, TIFF, BMP, AVIF, SVG</p>
+              <p>{t('dropZone')}</p>
+              <p className="text-xs">{t('formats')}</p>
             </div>
             <input
               id="file-input"
@@ -280,7 +283,7 @@ export default function Home() {
                   }}
                 >
                   <SelectTrigger className="w-40">
-                    <SelectValue placeholder="Convert all to" />
+                    <SelectValue placeholder={t('convertAllTo')} />
                   </SelectTrigger>
                   <SelectContent>
                     {formats?.output.map((f) => (
@@ -298,7 +301,7 @@ export default function Home() {
                   {isConverting && (
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
                   )}
-                  {isConverting ? "Converting..." : `Convert (${readyCount})`}
+                  {isConverting ? t('converting') : t('convertCount', { count: readyCount })}
                 </Button>
 
                 <div className="flex-1" />
@@ -306,13 +309,13 @@ export default function Home() {
                 {doneCount > 0 && (
                   <Button variant="outline" onClick={downloadAll}>
                     <Download className="h-4 w-4 mr-2" />
-                    Download All ({doneCount})
+                    {t('downloadAll', { count: doneCount })}
                   </Button>
                 )}
 
                 <Button variant="ghost" onClick={clearAll} disabled={isConverting}>
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Clear
+                  {t('clear')}
                 </Button>
               </div>
 
@@ -403,16 +406,16 @@ export default function Home() {
 
                         <span className="w-20 text-xs text-center shrink-0">
                           {entry.status === "ready" && (
-                            <span className="text-muted-foreground">Ready</span>
+                            <span className="text-muted-foreground">{tCommon('ready')}</span>
                           )}
                           {entry.status === "converting" && (
                             <Loader2 className="h-4 w-4 animate-spin mx-auto" />
                           )}
                           {entry.status === "done" && (
-                            <span className="text-green-600">Done</span>
+                            <span className="text-green-600">{tCommon('done')}</span>
                           )}
                           {entry.status === "error" && (
-                            <span className="text-red-600">Error</span>
+                            <span className="text-red-600">{tCommon('error')}</span>
                           )}
                         </span>
 
