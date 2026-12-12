@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { Link } from "@/i18n/navigation";
 import { ImageIcon, FileDown, Video, Music } from "lucide-react";
 import {
   Card,
@@ -10,29 +10,28 @@ import {
 
 export default function HomePage() {
   const t = useTranslations('HomePage');
-  const locale = useLocale();
 
   const tools = [
     {
-      href: `/${locale}/image`,
+      href: "/image",
       icon: ImageIcon,
       title: t('imageConverter.title'),
       description: t('imageConverter.description'),
     },
     {
-      href: `/${locale}/compress`,
+      href: "/compress",
       icon: FileDown,
       title: t('imageCompressor.title'),
       description: t('imageCompressor.description'),
     },
     {
-      href: `/${locale}/video`,
+      href: "/video",
       icon: Video,
       title: t('videoConverter.title'),
       description: t('videoConverter.description'),
     },
     {
-      href: `/${locale}/audio`,
+      href: "/audio",
       icon: Music,
       title: t('audioConverter.title'),
       description: t('audioConverter.description'),

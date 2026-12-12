@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useTranslations } from 'next-intl';
 import { ImageIcon, Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSelector } from "@/components/language-selector";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Link, usePathname } from "@/i18n/navigation";
 import { MobileNav } from "@/components/mobile-nav";
 import { useLockBodyScroll } from "@/hooks/use-lock-body-scroll";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -18,15 +17,12 @@ export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  // Extract locale from pathname
-  const locale = pathname.split('/')[1] || 'en';
-
   const links = [
-    { href: `/${locale}/image`, label: t('image') },
-    { href: `/${locale}/video`, label: t('video') },
-    { href: `/${locale}/audio`, label: t('audio') },
-    { href: `/${locale}/compress`, label: t('compress') },
-    { href: `/${locale}/docs`, label: t('docs') },
+    { href: "/image", label: t('image') },
+    { href: "/video", label: t('video') },
+    { href: "/audio", label: t('audio') },
+    { href: "/compress", label: t('compress') },
+    { href: "/docs", label: t('docs') },
   ];
 
   const isDesktop = useMediaQuery("(min-width: 640px)");
@@ -45,7 +41,7 @@ export function Navbar() {
       <nav className="border-b bg-background/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-5xl mx-auto flex items-center justify-between h-14 px-4">
           <div className="flex items-center gap-6">
-            <Link href={`/${locale}`} className="flex items-center gap-2 font-semibold">
+            <Link href="/" className="flex items-center gap-2 font-semibold">
               <ImageIcon className="h-5 w-5" />
               <span>Converter</span>
             </Link>
