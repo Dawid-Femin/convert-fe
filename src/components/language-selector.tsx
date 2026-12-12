@@ -34,6 +34,8 @@ export function LanguageSelector() {
   return (
     <Select
       value={currentLocale}
+      // value -> label, so the trigger shows "Polski" rather than "pl"
+      items={localeNames}
       onValueChange={handleLanguageChange}
       disabled={isPending}
     >
