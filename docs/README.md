@@ -1,5 +1,8 @@
 # Media Converter - Frontend Documentation
 
+Developer documentation for `convert-fe`. User-facing help is the in-app
+page `/[locale]/help`; internationalization details are in [I18N.md](./I18N.md).
+
 ## Table of Contents
 
 1. [Overview](#overview)
@@ -9,49 +12,52 @@
 5. [Architecture](#architecture)
 6. [API Client](#api-client)
 7. [Components](#components)
-8. [Pages](#pages)
-9. [Installation and Setup](#installation-and-setup)
+8. [Installation and Setup](#installation-and-setup)
+9. [Environment Variables](#environment-variables)
+10. [Limits](#limits)
+11. [Future Development](#future-development)
 
 ---
 
 ## Overview
 
-**Media Converter** is a web application for converting and compressing media files. The frontend built with Next.js 16 communicates with a backend (NestJS) for file processing.
+**Media Converter** is a web application for converting and compressing media
+files. The Next.js frontend talks to the NestJS backend (`convert-be`), which
+does all file processing.
 
-**Key Features:**
-- Image conversion (JPEG, PNG, WebP, AVIF, TIFF)
-- Image compression with quality control
-- Video conversion (MP4, WebM, AVI, MOV, MKV) with quality, resolution, and trim options
-- Audio conversion (MP3, WAV, FLAC, AAC, OGG)
-- Dark/light mode
-- Responsive design
-- Drag & drop
-- Batch processing (multiple files at once)
-- Download as ZIP
+**Key features:**
+- Image conversion and compression
+- Video conversion with quality, resolution and trim options, including
+  audio-only output
+- Audio conversion with bitrate control
+- English and Polish UI (`/en/...`, `/pl/...`)
+- Dark/light mode, responsive layout with a fullscreen mobile menu
+- Drag & drop, batch processing, download as ZIP
 
 ---
 
 ## Technologies
 
 ### Core
-- **Next.js 16.2.0** — React framework with App Router
-- **React 19.2.4** — UI library
-- **TypeScript 5** — Type safety
+- **Next.js 16.2** (App Router, Turbopack) with a `proxy.ts` for locale routing
+- **React 19.2**
+- **TypeScript 5**
+- **next-intl 4** — translations and locale-aware routing
 
 ### UI & Styling
-- **Tailwind CSS 4** — Utility-first CSS
-- **Shadcn UI** — Components based on Base UI
-- **Lucide React** — Icons
-- **next-themes** — Theme management
+- **Tailwind CSS 4**
+- **shadcn/ui** components built on **Base UI**
+- **Lucide React** — icons
+- **next-themes** — theme switching
 
-### State Management & Data Fetching
-- **TanStack React Query 5** — Server state management
+### Data
+- **TanStack React Query 5** — fetching supported formats, image mutations
 - **Axios** — HTTP client
 
 ### Utilities
-- **JSZip** — ZIP archive generation
-- **clsx** + **tailwind-merge** — Conditional styles
-- **sonner** — Toast notifications
+- **JSZip** — ZIP downloads
+- **clsx** + **tailwind-merge** — `cn()` class helper
+- **sonner** — toast notifications
 
 ---
 
@@ -59,137 +65,136 @@
 
 ```
 convert-fe/
-├── public/                    # Static files (SVG, icons)
+├── docs/                         # Developer docs (this file, I18N.md)
+├── public/                       # Static assets
 ├── src/
-│   ├── app/                   # Next.js App Router
-│   │   ├── audio/             # Audio conversion page
-│   │   ├── compress/          # Image compression page
-│   │   ├── image/             # Image conversion page
-│   │   ├── video/             # Video conversion page
-│   │   ├── layout.tsx         # Root layout (Navbar, Footer, Providers)
-│   │   ├── page.tsx           # Home page (landing)
-│   │   ├── not-found.tsx      # 404 page
-│   │   └── globals.css        # Global styles
+│   ├── app/
+│   │   ├── layout.tsx            # Root layout: passes children through
+│   │   ├── not-found.tsx         # Fallback 404 for requests without a locale
+│   │   ├── globals.css
+│   │   └── [locale]/
+│   │       ├── layout.tsx        # <html lang>, providers, navbar, footer
+│   │       ├── page.tsx          # Home page (tool tiles)
+│   │       ├── not-found.tsx     # Translated 404 page
+│   │       ├── [...rest]/        # Catch-all: unknown paths -> notFound()
+│   │       ├── image/            # Image conversion
+│   │       ├── compress/         # Image compression
+│   │       ├── video/            # Video conversion
+│   │       ├── audio/            # Audio conversion
+│   │       └── help/             # User help page
 │   ├── components/
-│   │   ├── ui/                # Shadcn UI components (Button, Card, Select, Slider, etc.)
-│   │   ├── conversion-warnings.tsx  # Format conversion warnings
-│   │   ├── footer.tsx         # Footer
-│   │   ├── mobile-nav.tsx     # Mobile menu (overlay)
-│   │   ├── navbar.tsx         # Navigation bar
-│   │   ├── providers.tsx      # React Query + Theme Provider
-│   │   └── theme-toggle.tsx   # Theme toggle button
+│   │   ├── ui/                   # shadcn/ui: button, card, label, select, slider, sonner
+│   │   ├── conversion-warnings.tsx
+│   │   ├── footer.tsx
+│   │   ├── language-selector.tsx
+│   │   ├── mobile-nav.tsx
+│   │   ├── navbar.tsx
+│   │   ├── providers.tsx         # ThemeProvider + QueryClientProvider
+│   │   └── theme-toggle.tsx
 │   ├── hooks/
-│   │   ├── use-lock-body-scroll.ts  # Lock body scroll when mobile menu is open
-│   │   └── use-media-query.ts       # Media query hook
+│   │   ├── use-lock-body-scroll.ts
+│   │   └── use-media-query.ts
+│   ├── i18n/
+│   │   ├── config.ts             # Locales and their display names
+│   │   ├── routing.ts            # defineRouting(): single routing config
+│   │   ├── navigation.ts         # Locale-aware Link, usePathname, useRouter
+│   │   ├── request.ts            # Loads messages for the request locale
+│   │   └── locales/              # en.json, pl.json
 │   ├── lib/
-│   │   ├── api.ts             # API client (axios + functions)
-│   │   └── utils.ts           # cn() — merge classNames
-│   └── ...
-├── .env.local                 # Environment variables (NEXT_PUBLIC_API_URL)
-├── components.json            # Shadcn configuration
-├── next.config.ts             # Next.js configuration
-├── package.json
-├── tailwind.config.ts         # Tailwind configuration
-└── tsconfig.json
+│   │   ├── api.ts                # Axios client and API functions
+│   │   └── utils.ts              # cn()
+│   └── proxy.ts                  # next-intl middleware (locale redirects)
+├── .env.example                  # NEXT_PUBLIC_API_URL
+├── next.config.ts                # next-intl plugin, /docs -> /help redirect
+└── package.json
 ```
 
 ---
 
 ## Features
 
-### 1. Image Conversion (`/image`)
-- **Supported input formats:** JPEG, PNG, WebP, GIF, TIFF, BMP, AVIF, SVG
-- **Output formats:** JPEG, PNG, WebP, AVIF, TIFF
+All converter pages are client components with the same flow: add files
+(drag & drop or file picker), choose the output format globally or per file,
+adjust options, convert, then download files one by one or as a ZIP.
+
+### Image conversion (`/image`)
+- **Input:** JPEG, PNG, WebP, GIF, TIFF, BMP, AVIF, SVG
+- **Output:** JPEG, PNG, WebP, AVIF, TIFF
+- **Options:** quality 1–100 for JPEG, WebP, AVIF (default 80)
+- Synchronous: each file is sent to the backend and the converted `Blob`
+  comes back in the response (`Promise.allSettled` for batches)
+- Format warnings, e.g. transparency loss, see `ConversionWarnings`
+
+### Image compression (`/compress`)
+- **Formats:** JPEG, PNG, WebP, AVIF, TIFF (output keeps the input format)
+- **Options:** quality 1–100 for JPEG, WebP, AVIF; PNG palette reduction to
+  256 colors
+- Shows size before/after and the saving per file and in total
+
+### Video conversion (`/video`)
+- **Input:** MP4, AVI, MOV, MKV, WebM, FLV, WMV, 3GP, M4V, TS, OGG, VOB
+- **Output (video):** MP4, WebM, AVI, MOV, MKV, FLV, TS, GIF
+- **Output (audio only):** MP3, WAV, FLAC, AAC, OGG
 - **Options:**
-  - Target format selection for each file
-  - Quality control (1-100) for JPEG, WebP, AVIF
-  - Batch conversion (all files at once)
-- **Limits:** max 20 MB per file
+  - Quality (CRF), per format: MP4 0–51 (default 23), WebM 0–63 (default 32);
+    switching the target format resets quality to that format's default
+  - Resolution: original, 1080p, 720p, 480p, 360p. "Original" is stored as
+    `""` and never sent. An info notice appears only when the chosen size
+    is larger than the source (size read from the browser's `<video>`
+    metadata; hidden when unknown)
+  - Trim with a range slider (whole seconds), also for audio-only output
+- Asynchronous, see [Data flow](#data-flow)
 
-**Workflow:**
-1. Drag files or click to select
-2. Choose target format (globally or per file)
-3. Adjust quality (if format supports it)
-4. Convert (all at once or individually)
-5. Download individually or as ZIP
+### Audio conversion (`/audio`)
+- **Input:** MP3, WAV, FLAC, AAC, OGG, WMA, M4A, OPUS, AIFF
+- **Output:** MP3, WAV, FLAC, AAC, OGG, M4A, OPUS
+- **Options:** bitrate 32–320 kbps (default 192)
+- Asynchronous, same flow as video
 
-### 2. Image Compression (`/compress`)
-- **Supported formats:** JPEG, PNG, WebP, AVIF, TIFF
-- **Options:**
-  - Quality control (1-100) for JPEG, WebP, AVIF
-  - Palette reduction (PNG) — 256 colors
-- **Limits:** max 20 MB per file
-
-**Workflow:** Similar to conversion, but output format = input format.
-
-### 3. Video Conversion (`/video`)
-- **Supported input formats:** MP4, AVI, MOV, MKV, WebM, FLV, WMV, 3GP, M4V, TS, OGG, VOB
-- **Output formats (video):** MP4, WebM, AVI, MOV, MKV, FLV, WMV
-- **Output formats (audio):** MP3, WAV, FLAC, AAC, OGG
-- **Options:**
-  - CRF (0-51) — video quality (lower = better quality, larger file)
-  - Resolution (original, 1080p, 720p, 480p, 360p)
-  - Trim — start/end time
-- **Limits:** max 500 MB per file
-
-**Workflow:**
-1. Drag video files
-2. Choose target format (video or audio-only)
-3. Adjust quality (CRF), resolution, trimming
-4. Convert — job processed in background (status polling)
-5. Download after completion
-
-**Asynchronous processing:**
-- After uploading file, backend returns `jobId`
-- Frontend polls (every 1.5s) endpoint `/video/jobs/{jobId}` for status
-- Status: `pending` → `active` → `completed` / `failed`
-- After completion, result `Blob` is downloaded
-
-### 4. Audio Conversion (`/audio`)
-- **Supported input formats:** MP3, WAV, FLAC, AAC, OGG, WMA, M4A, OPUS, AIFF
-- **Output formats:** MP3, WAV, FLAC, AAC, OGG
-- **Options:**
-  - Bitrate (32-320 kbps) for MP3, AAC, OGG, OPUS
-- **Limits:** max 100 MB per file
-
-**Workflow:** Similar to video (async with polling).
+### Help (`/help`)
+Static, translated user page: supported formats and limits, options, how it
+works and file retention. Its format lists and retention times mirror the
+backend; update both together. The old `/[locale]/docs` URL redirects here.
 
 ---
 
 ## Architecture
 
-### Client-Server
+### Client-server
 
 ```
 ┌──────────────────────────┐
 │     Next.js Frontend     │
-│   (Client Components)    │
+│  static pages + client   │
+│  components per tool     │
 └────────────┬─────────────┘
-             │ HTTP (axios)
-             │
+             │ HTTP (axios), NEXT_PUBLIC_API_URL
 ┌────────────▼─────────────┐
 │   Backend API (NestJS)   │
-│  - Sharp (images)        │
-│  - FFmpeg (video/audio)  │
-│  - BullMQ (job queue)    │
+│  - sharp (images)        │
+│  - ffmpeg (video/audio)  │
+│  - BullMQ + Redis (jobs) │
 └──────────────────────────┘
 ```
 
-### Data Flow
+All `[locale]` pages are prerendered at build time (`setRequestLocale` in the
+locale layout and server pages); conversions happen in the browser against
+the backend API.
+
+### Data flow
 
 **Images (synchronous):**
-1. User selects files
-2. Frontend sends `FormData` to `/convert` or `/compress`
-3. Backend processes and returns `Blob`
-4. Frontend creates download URL
+1. `POST /convert` or `POST /compress` with `FormData`
+2. The response body is the converted file (`responseType: "blob"`)
 
-**Video/Audio (asynchronous):**
-1. User selects files
-2. Frontend sends `FormData` to `/video/convert` or `/audio/convert`
-3. Backend returns `{ jobId, status: "pending" }`
-4. Frontend starts polling every 1.5s → `/video/jobs/{jobId}`
-5. Backend updates status: `pending` → `active` → `completed`
-6. After `completed`, frontend downloads result from `/video/jobs/{jobId}/download`
+**Video/audio (asynchronous jobs):**
+1. `POST /video/convert` or `POST /audio/convert` with `FormData`
+2. Backend responds `202 { jobId, status: "pending" }` (`jobId` is a UUID)
+3. The page polls `GET /{video|audio}/jobs/{jobId}` every 1.5 s:
+   `pending` → `active` (with `progress` 0–100) → `completed` / `failed`
+4. On `completed` it downloads `GET /{video|audio}/jobs/{jobId}/download`
+
+Converted video/audio files stay on the backend for about 30 minutes.
 
 ---
 
@@ -197,169 +202,55 @@ convert-fe/
 
 **Location:** `src/lib/api.ts`
 
-### Configuration
 ```typescript
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 export const api = axios.create({ baseURL: API_BASE_URL });
 ```
 
-### API Functions
+### Images
+- `getFormats()` — supported input/output formats
+- `getImageMetadata(file)` — dimensions, channels, alpha, size
+- `convertImage(file, targetFormat, quality?)` → `Blob`
+- `compressImage(file, quality?, palette?)` → `Blob`
 
-#### Images
-- `getFormats(): Promise<Formats>` — returns supported input/output formats
-- `getImageMetadata(file: File): Promise<ImageMetadata>` — metadata (dimensions, channels, size)
-- `convertImage(file: File, targetFormat: string, quality?: number): Promise<Blob>`
-- `compressImage(file: File, quality?: number, palette?: boolean): Promise<Blob>`
+### Video
+- `getVideoFormats()`
+- `submitVideoConversion(file, targetFormat, quality?, resolution?, startTime?, endTime?)`
+  → `{ jobId, status }`. Audio-only output uses the same call with an audio
+  `targetFormat`
+- `getVideoJobStatus(jobId)` — status and progress
+- `downloadVideoJob(jobId)` → `Blob`
 
-#### Video
-- `getVideoFormats(): Promise<VideoFormats>`
-- `submitVideoConversion(file, targetFormat, quality?, resolution?, startTime?, endTime?): Promise<{ jobId, status }>`
-- `submitExtractAudio(file, format, bitrate?): Promise<{ jobId, status }>`
-- `getVideoJobStatus(jobId: string): Promise<VideoJobStatus>` — status + progress
-- `downloadVideoJob(jobId: string): Promise<Blob>`
-
-#### Audio
-- `getAudioFormats(): Promise<AudioFormats>`
-- `submitAudioConversion(file, targetFormat, bitrate?): Promise<{ jobId, status }>`
-- `getAudioJobStatus(jobId: string): Promise<AudioJobStatus>`
-- `downloadAudioJob(jobId: string): Promise<Blob>`
+### Audio
+- `getAudioFormats()`
+- `submitAudioConversion(file, targetFormat, bitrate?)` → `{ jobId, status }`
+- `getAudioJobStatus(jobId)`
+- `downloadAudioJob(jobId)` → `Blob`
 
 ---
 
 ## Components
 
-### UI Components (`src/components/ui/`)
-Shadcn UI component set based on Base UI:
+### Layout
+- **`Navbar`** — sticky bar with links (Image, Video, Audio, Compress, Help),
+  language selector, theme toggle and the mobile menu button. Links come
+  from `@/i18n/navigation`, so hrefs are locale-less (`"/video"`)
+- **`MobileNav`** — fullscreen overlay below the `sm` breakpoint: focus
+  trap, closes on Escape or link click, closes automatically when the
+  viewport reaches `sm`; body scroll is locked while open
+- **`LanguageSelector`** — switches locale with `router.push(pathname, { locale })`
+- **`ThemeToggle`** — toggles light/dark (initial theme follows the system)
+- **`Footer`**, **`Providers`** (next-themes + React Query)
 
-- **Button** — buttons with variants (default, outline, ghost)
-- **Card** + CardHeader, CardTitle, CardDescription, CardContent
-- **Select** — dropdown with SelectTrigger, SelectContent, SelectItem
-- **Slider** — slider for quality, bitrate, trimming
-- **Label** — form labels
-- **Sonner** — toast notifications
+### `ConversionWarnings`
+`getImageWarnings`, `getImageInfos` and `getVideoWarnings` return
+`{ key, values? }` notices; the component translates them from the
+`ConversionWarnings` namespace. Example: PNG → JPEG gives `transparencyLoss`.
 
-### Layout Components
-
-#### `Navbar` (`src/components/navbar.tsx`)
-- Sticky navigation bar
-- Links: Image, Video, Audio, Compress, History
-- Theme toggle (ThemeToggle)
-- Mobile menu (hamburger) — toggles `MobileNav`
-
-#### `MobileNav` (`src/components/mobile-nav.tsx`)
-- Full-screen overlay menu (mobile)
-- Closes on overlay click or desktop transition
-
-#### `Footer` (`src/components/footer.tsx`)
-- Footer with links: Terms, Privacy, Contact
-
-#### `Providers` (`src/components/providers.tsx`)
-- Wraps app in `ThemeProvider` (next-themes) and `QueryClientProvider` (React Query)
-
-### Functional Components
-
-#### `ConversionWarnings` (`src/components/conversion-warnings.tsx`)
-- Displays warnings and info for format conversions
-- Example: AVIF → JPEG = "Transparency will be lost"
-- Helper functions: `getImageWarnings()`, `getVideoWarnings()`, `getImageInfos()`
-
-#### `ThemeToggle` (`src/components/theme-toggle.tsx`)
-- Theme toggle button (light/dark/system)
-
----
-
-## Pages
-
-### Home Page (`src/app/page.tsx`)
-Landing page with tiles:
-- Image Converter
-- Image Compressor
-- Video Converter
-- Audio Converter
-
-Each tile leads to the corresponding subpage.
-
-### `/image` (`src/app/image/page.tsx`)
-Image conversion — full functionality described in "Features" section.
-
-**State:**
-```typescript
-interface FileEntry {
-  id: string;
-  file: File;
-  preview: string;             // URL.createObjectURL
-  sourceFormat: string;
-  targetFormat: string;
-  quality: number;             // 1-100
-  status: "ready" | "converting" | "done" | "error";
-  result?: Blob;
-  width?: number;
-  height?: number;
-  hasAlpha?: boolean;
-}
-```
-
-**Key functions:**
-- `addFiles()` — validation (max 20 MB), preview creation, metadata fetching
-- `convertAllMutation` — batch conversion with `Promise.allSettled`
-- `downloadFile()` — single file download
-- `downloadAll()` — ZIP with JSZip
-
-### `/compress` (`src/app/compress/page.tsx`)
-Image compression — similar workflow to `/image`, but without format change.
-
-**Additional options:**
-- PNG: checkbox "Reduce to 256 colors" (palette)
-
-### `/video` (`src/app/video/page.tsx`)
-Video conversion — asynchronous jobs.
-
-**State:**
-```typescript
-interface FileEntry {
-  id: string;
-  file: File;
-  sourceFormat: string;
-  targetFormat: string;
-  quality: number;             // CRF 0-51
-  resolution: string;          // "", "1920x1080", "1280x720", etc.
-  trimStart: number;           // seconds
-  trimEnd: number;
-  trimEnabled: boolean;
-  duration: number;
-  status: "ready" | "uploading" | "pending" | "active" | "completed" | "failed";
-  jobId?: string;
-  progress: number;            // 0-100
-  result?: Blob;
-  error?: string;
-  width?: number;
-  height?: number;
-}
-```
-
-**Key mechanisms:**
-- `getVideoInfo()` — extract video metadata from `<video>` element
-- Polling — `useEffect` starts `setInterval` for active jobs (`pending`, `active`)
-- `formatTime()` — seconds → "MM:SS" or "H:MM:SS"
-
-### `/audio` (`src/app/audio/page.tsx`)
-Audio conversion — similar to video (async + polling).
-
-**State:**
-```typescript
-interface FileEntry {
-  id: string;
-  file: File;
-  sourceFormat: string;
-  targetFormat: string;
-  bitrate: number;             // 32-320 kbps
-  status: "ready" | "uploading" | "pending" | "active" | "completed" | "failed";
-  jobId?: string;
-  progress: number;
-  result?: Blob;
-  error?: string;
-}
-```
+### UI (`src/components/ui/`)
+shadcn/ui on Base UI: Button, Card, Label, Select, Slider, Sonner. For a
+Select whose trigger should show a label rather than the raw value, pass
+`items` (see the resolution select on the video page).
 
 ---
 
@@ -367,44 +258,44 @@ interface FileEntry {
 
 ### Requirements
 - Node.js 20+
-- npm, yarn, pnpm, or bun
+- pnpm (the repository uses `pnpm-lock.yaml`)
+- A running `convert-be` backend (with Redis) for conversions
 
-### Installation
+### Install
 ```bash
-cd convert-fe
-npm install
+pnpm install
 ```
 
-### Configuration
-Create `.env.local` file:
-```env
-NEXT_PUBLIC_API_URL=http://localhost:3000
+### Configure
+```bash
+cp .env.example .env.local   # adjust NEXT_PUBLIC_API_URL if needed
 ```
 
-### Development
+### Develop
 ```bash
-npm run dev
+pnpm dev        # http://localhost:3000
 ```
-Application available at `http://localhost:3001` (if backend runs on port 3000).
+The backend allows `http://localhost:3000` by default (its `CORS_ORIGINS`);
+running the frontend elsewhere needs that origin added on the backend.
 
-### Production build
+### Production
 ```bash
-npm run build
-npm start
+pnpm build
+pnpm start
 ```
 
-### Linting
+### Lint
 ```bash
-npm run lint
+pnpm lint
 ```
 
 ---
 
 ## Environment Variables
 
-| Variable | Description | Default value |
-|---------|-------------|---------------|
-| `NEXT_PUBLIC_API_URL` | Backend URL | `http://localhost:3000` |
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `NEXT_PUBLIC_API_URL` | Base URL of the convert-be API, inlined at build time | `http://localhost:3001` |
 
 ---
 
@@ -416,27 +307,16 @@ npm run lint
 | Audio     | 100 MB   |
 | Video     | 500 MB   |
 
-These limits are also defined on the backend side.
+The pages reject larger files before upload; the backend enforces the same
+limits (HTTP 413).
 
 ---
 
 ## Future Development
 
-### Planned features
-- Conversion history (localStorage or backend)
+- Extract the code shared by the four converter pages (file list, drop zone,
+  job polling, ZIP download) into components and hooks
+- Server-sent events or WebSockets instead of polling for job progress
+- Chunked uploads for large files
+- More formats (e.g. HEIC)
 - Video preview before conversion
-- Audio metadata editing (ID3 tags)
-- Batch download as ZIP for video/audio
-- More formats (HEIC, WebM audio, etc.)
-
-### Possible optimizations
-- Server-side rendering for better SEO
-- Web Workers for video preview
-- Progressive upload (chunked) for large files
-- WebSockets instead of polling (real-time progress)
-
----
-
-## License
-
-**Private** — all rights reserved.
