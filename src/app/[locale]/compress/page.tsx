@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
 import JSZip from "jszip";
 import { Upload, Download, Loader2, X, Trash2 } from "lucide-react";
-import { compressImage, getImageMetadata } from "@/lib/api";
+import { compressImage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   Card,

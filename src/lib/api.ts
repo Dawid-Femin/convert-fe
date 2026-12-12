@@ -107,20 +107,6 @@ export async function submitVideoConversion(
   return data;
 }
 
-export async function submitExtractAudio(
-  file: File,
-  format: string,
-  bitrate?: number,
-): Promise<{ jobId: string; status: string }> {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("format", format);
-  if (bitrate !== undefined) formData.append("bitrate", String(bitrate));
-
-  const { data } = await api.post("/video/extract-audio", formData);
-  return data;
-}
-
 export async function getVideoJobStatus(jobId: string): Promise<VideoJobStatus> {
   const { data } = await api.get<VideoJobStatus>(`/video/jobs/${jobId}`);
   return data;
