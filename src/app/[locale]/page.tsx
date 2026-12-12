@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ImageIcon, FileDown, Video, Music } from "lucide-react";
 import {
   Card,
@@ -8,34 +8,31 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 
-export default function HomePage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default function HomePage() {
   const t = useTranslations('HomePage');
+  const locale = useLocale();
 
   const tools = [
     {
-      href: "/image",
+      href: `/${locale}/image`,
       icon: ImageIcon,
       title: t('imageConverter.title'),
       description: t('imageConverter.description'),
     },
     {
-      href: "/compress",
+      href: `/${locale}/compress`,
       icon: FileDown,
       title: t('imageCompressor.title'),
       description: t('imageCompressor.description'),
     },
     {
-      href: "/video",
+      href: `/${locale}/video`,
       icon: Video,
       title: t('videoConverter.title'),
       description: t('videoConverter.description'),
     },
     {
-      href: "/audio",
+      href: `/${locale}/audio`,
       icon: Music,
       title: t('audioConverter.title'),
       description: t('audioConverter.description'),
