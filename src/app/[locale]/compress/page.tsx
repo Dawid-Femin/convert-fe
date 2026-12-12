@@ -81,7 +81,7 @@ export default function CompressPage() {
       });
     }
     setFiles((prev) => [...prev, ...entries]);
-  }, []);
+  }, [t]);
 
   const removeFile = useCallback((id: string) => {
     setFiles((prev) => {
@@ -303,7 +303,7 @@ export default function CompressPage() {
                       </span>
 
                       {entry.status === "done" ? (
-                        <Button size="icon" variant="ghost" onClick={() => downloadFile(entry)} aria-label="Download">
+                        <Button size="icon" variant="ghost" onClick={() => downloadFile(entry)} aria-label={t('download')}>
                           <Download className="h-4 w-4" />
                         </Button>
                       ) : (
@@ -312,7 +312,7 @@ export default function CompressPage() {
                           variant="ghost"
                           onClick={() => removeFile(entry.id)}
                           disabled={entry.status === "compressing"}
-                          aria-label="Remove"
+                          aria-label={t('remove')}
                         >
                           <X className="h-4 w-4" />
                         </Button>
@@ -322,7 +322,7 @@ export default function CompressPage() {
                     {entry.status !== "done" && QUALITY_FORMATS.includes(entry.format) && (
                       <div className="flex items-center gap-3 pl-13">
                         <span className="text-xs text-muted-foreground w-20 shrink-0">
-                          Quality: {entry.quality}
+                          {t('quality', { quality: entry.quality })}
                         </span>
                         <Slider
                           min={1}
@@ -346,7 +346,7 @@ export default function CompressPage() {
                           className="rounded"
                         />
                         <span className="text-xs text-muted-foreground">
-                          Reduce to 256 colors (smaller file, may affect gradients)
+                          {t('reducePalette')}
                         </span>
                       </label>
                     )}

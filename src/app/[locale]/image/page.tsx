@@ -115,7 +115,7 @@ export default function Home() {
           .catch(() => {});
       }
     },
-    [globalFormat, updateFile],
+    [globalFormat, updateFile, t],
   );
 
   const removeFile = useCallback((id: string) => {
@@ -363,7 +363,7 @@ export default function Home() {
                           }
                         >
                           <SelectTrigger className="w-28 shrink-0">
-                            <SelectValue placeholder="Format" />
+                            <SelectValue placeholder={t('format')} />
                           </SelectTrigger>
                           <SelectContent>
                             {formats?.output
@@ -424,7 +424,7 @@ export default function Home() {
                             size="icon"
                             variant="ghost"
                             onClick={() => downloadFile(entry)}
-                            aria-label="Download"
+                            aria-label={t('download')}
                           >
                             <Download className="h-4 w-4" />
                           </Button>
@@ -434,7 +434,7 @@ export default function Home() {
                             variant="ghost"
                             onClick={() => removeFile(entry.id)}
                             disabled={entry.status === "converting"}
-                            aria-label="Remove"
+                            aria-label={t('remove')}
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -444,7 +444,7 @@ export default function Home() {
                       {showQuality && (
                         <div className="flex items-center gap-3 pl-13">
                           <span className="text-xs text-muted-foreground w-20 shrink-0">
-                            Quality: {entry.quality}
+                            {t('quality', { quality: entry.quality })}
                           </span>
                           <Slider
                             min={1}

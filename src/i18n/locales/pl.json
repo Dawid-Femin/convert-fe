@@ -23,7 +23,8 @@
     "compress": "Kompresja",
     "docs": "Dokumentacja",
     "toggleMenu": "Przełącz menu",
-    "changeLanguage": "Zmień język"
+    "changeLanguage": "Zmień język",
+    "toggleTheme": "Przełącz motyw"
   },
   "Footer": {
     "copyright": "ImageConvert © {year}",
