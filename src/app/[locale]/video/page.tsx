@@ -53,7 +53,19 @@ interface FileEntry {
 }
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
-const QUALITY_FORMATS = ["mp4", "webm"];
+// CRF scales differ per encoder: libx264 (mp4) is 0-51, libvpx-vp9 (webm) 0-63.
+// Defaults give comparable visual quality on both.
+const QUALITY_SETTINGS: Record<string, { default: number; max: number }> = {
+  mp4: { default: 23, max: 51 },
+  webm: { default: 32, max: 63 },
+};
+
+/** Patch for switching an entry's target format; resets quality to that format's default. */
+function targetFormatPatch(targetFormat: string): { targetFormat: string; quality?: number } {
+  const settings = QUALITY_SETTINGS[targetFormat];
+  return settings ? { targetFormat, quality: settings.default } : { targetFormat };
+}
+
 const AUDIO_EXTRACT_FORMATS = ["mp3", "wav", "flac", "aac", "ogg"];
 const POLL_INTERVAL = 1500;
 
@@ -188,8 +200,8 @@ export default function VideoPage() {
           id: crypto.randomUUID(),
           file,
           sourceFormat,
-          targetFormat: globalFormat === sourceFormat ? "" : globalFormat,
-          quality: 23,
+          quality: QUALITY_SETTINGS.mp4.default,
+          ...targetFormatPatch(globalFormat === sourceFormat ? "" : globalFormat),
           resolution: "",
           trimStart: 0,
           trimEnd: 0,
@@ -231,7 +243,7 @@ export default function VideoPage() {
     for (const entry of toConvert) {
       updateFile(entry.id, { status: "uploading" });
       try {
-        const quality = QUALITY_FORMATS.includes(entry.targetFormat)
+        const quality = QUALITY_SETTINGS[entry.targetFormat]
           ? entry.quality
           : undefined;
         const resolution = entry.resolution || undefined;
@@ -360,7 +372,7 @@ export default function VideoPage() {
                       setFiles((prev) =>
                         prev.map((f) =>
                           f.status === "ready" && f.sourceFormat !== fmt
-                            ? { ...f, targetFormat: fmt }
+                            ? { ...f, ...targetFormatPatch(fmt) }
                             : f.status === "ready" && f.sourceFormat === fmt
                               ? { ...f, targetFormat: "" }
                               : f,
@@ -414,7 +426,7 @@ export default function VideoPage() {
               <div className="space-y-2">
                 {files.map((entry) => {
                   const showQuality =
-                    QUALITY_FORMATS.includes(entry.targetFormat) &&
+                    entry.targetFormat in QUALITY_SETTINGS &&
                     entry.status === "ready";
 
                   return (
@@ -436,7 +448,7 @@ export default function VideoPage() {
                         <Select
                           value={entry.targetFormat || null}
                           onValueChange={(v) =>
-                            updateFile(entry.id, { targetFormat: v ?? "" })
+                            updateFile(entry.id, targetFormatPatch(v ?? ""))
                           }
                           disabled={entry.status !== "ready"}
                         >
@@ -554,7 +566,7 @@ export default function VideoPage() {
                                 </span>
                                 <Slider
                                   min={0}
-                                  max={51}
+                                  max={QUALITY_SETTINGS[entry.targetFormat].max}
                                   step={1}
                                   value={[entry.quality]}
                                   onValueChange={(v) =>
