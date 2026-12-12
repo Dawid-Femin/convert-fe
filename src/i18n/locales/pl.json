@@ -174,12 +174,14 @@
     "goHome": "Wróć do strony głównej"
   },
   "ConversionWarnings": {
-    "lossyToLossless": "Konwersja ze stratnej do bezstratnej nie poprawi jakości",
-    "lossyToLossy": "Podwójna kompresja może obniżyć jakość",
-    "transparencyLoss": "Przezroczystość zostanie utracona",
-    "animationLoss": "Animacja zostanie utracona (tylko pierwsza klatka)",
-    "limitedSupport": "Ograniczone wsparcie przeglądarek",
-    "largerFile": "Plik może być większy niż oryginał",
+    "transparencyLoss": "Przezroczystość zostanie utracona — JPEG/BMP nie obsługują kanału alfa",
+    "vectorLoss": "Skalowalność wektorowa zostanie utracona przy konwersji do formatu rastrowego",
+    "rasterToSvg": "Konwersja grafiki rastrowej do SVG nie da prawdziwej grafiki wektorowej",
+    "animationLoss": "Animacja zostanie utracona — zachowana zostanie tylko pierwsza klatka",
+    "tiffMetadataLoss": "Metadane TIFF i 16-bitowa głębia kolorów mogą zostać utracone podczas konwersji",
+    "lossyToLossless": "Konwersja z formatu stratnego do bezstratnego zwiększy rozmiar pliku bez poprawy jakości",
+    "bmpUncompressed": "BMP nie jest skompresowany — plik wynikowy będzie znacznie większy",
+    "legacyVideoFormat": "{format} to przestarzały format o słabszej kompresji — rozważ MP4 lub WebM",
     "upscalingWarning": "Powiększanie nie poprawi jakości — tylko zwiększy rozmiar pliku"
   },
   "Formats": {

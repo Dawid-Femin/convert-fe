@@ -174,12 +174,14 @@
     "goHome": "Go back home"
   },
   "ConversionWarnings": {
-    "lossyToLossless": "Converting from lossy to lossless won't improve quality",
-    "lossyToLossy": "Double compression may reduce quality",
-    "transparencyLoss": "Transparency will be lost",
-    "animationLoss": "Animation will be lost (first frame only)",
-    "limitedSupport": "Limited browser support",
-    "largerFile": "File may be larger than original",
+    "transparencyLoss": "Transparency will be lost — JPEG/BMP don't support alpha channel",
+    "vectorLoss": "Vector scalability will be lost when converting to a raster format",
+    "rasterToSvg": "Raster to SVG conversion won't produce true vector graphics",
+    "animationLoss": "Animation will be lost — only the first frame will be kept",
+    "tiffMetadataLoss": "TIFF metadata and 16-bit color depth may be lost during conversion",
+    "lossyToLossless": "Converting from a lossy to a lossless format will increase file size without improving quality",
+    "bmpUncompressed": "BMP is uncompressed — the output file will be significantly larger",
+    "legacyVideoFormat": "{format} is a legacy format with lower compression efficiency — consider using MP4 or WebM instead",
     "upscalingWarning": "Upscaling won't improve quality — it will only increase file size"
   },
   "Formats": {
