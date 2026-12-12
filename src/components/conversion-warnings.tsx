@@ -1,4 +1,11 @@
 import { AlertTriangle, Info } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+/** A key in the ConversionWarnings translations, with optional placeholder values. */
+export interface ConversionNotice {
+  key: string;
+  values?: Record<string, string>;
+}
 
 const ALPHA_FORMATS = ["png", "webp", "avif", "gif", "tiff"];
 const NO_ALPHA_FORMATS = ["jpeg", "bmp"];
@@ -8,65 +15,72 @@ const LOSSY_FORMATS = ["jpeg", "webp", "avif"];
 const LOSSLESS_FORMATS = ["png", "bmp", "tiff"];
 const LEGACY_VIDEO_FORMATS = ["avi", "flv", "wmv", "3gp", "vob"];
 
-export function getImageWarnings(source: string, target: string): string[] {
-  const warnings: string[] = [];
+export function getImageWarnings(source: string, target: string): ConversionNotice[] {
+  const warnings: ConversionNotice[] = [];
   if (!source || !target) return warnings;
 
   if (ALPHA_FORMATS.includes(source) && NO_ALPHA_FORMATS.includes(target)) {
-    warnings.push("Transparency will be lost — JPEG/BMP don't support alpha channel");
+    warnings.push({ key: "transparencyLoss" });
   }
   if (source === "svg" && target !== "svg") {
-    warnings.push("Vector scalability will be lost when converting to a raster format");
+    warnings.push({ key: "vectorLoss" });
   }
   if (source !== "svg" && target === "svg") {
-    warnings.push("Raster to SVG conversion won't produce true vector graphics");
+    warnings.push({ key: "rasterToSvg" });
   }
   if (ANIMATED_FORMATS.includes(source) && STATIC_FORMATS.includes(target)) {
-    warnings.push("Animation will be lost — only the first frame will be kept");
+    warnings.push({ key: "animationLoss" });
   }
   if (source === "tiff" && target !== "tiff") {
-    warnings.push("TIFF metadata and 16-bit color depth may be lost during conversion");
+    warnings.push({ key: "tiffMetadataLoss" });
   }
   return warnings;
 }
 
-export function getImageInfos(source: string, target: string): string[] {
-  const infos: string[] = [];
+export function getImageInfos(source: string, target: string): ConversionNotice[] {
+  const infos: ConversionNotice[] = [];
   if (!source || !target) return infos;
 
   if (LOSSY_FORMATS.includes(source) && LOSSLESS_FORMATS.includes(target)) {
-    infos.push("Converting from a lossy to a lossless format will increase file size without improving quality");
+    infos.push({ key: "lossyToLossless" });
   }
   if (target === "bmp") {
-    infos.push("BMP is uncompressed — the output file will be significantly larger");
+    infos.push({ key: "bmpUncompressed" });
   }
   return infos;
 }
 
-export function getVideoWarnings(source: string, target: string): string[] {
-  const warnings: string[] = [];
+export function getVideoWarnings(source: string, target: string): ConversionNotice[] {
+  const warnings: ConversionNotice[] = [];
   if (!source || !target) return warnings;
 
   if (LEGACY_VIDEO_FORMATS.includes(target)) {
-    warnings.push(`${target.toUpperCase()} is a legacy format with lower compression efficiency — consider using MP4 or WebM instead`);
+    warnings.push({ key: "legacyVideoFormat", values: { format: target.toUpperCase() } });
   }
   return warnings;
 }
 
-export function ConversionWarnings({ warnings, infos }: { warnings: string[]; infos?: string[] }) {
+export function ConversionWarnings({
+  warnings,
+  infos,
+}: {
+  warnings: ConversionNotice[];
+  infos?: ConversionNotice[];
+}) {
+  const t = useTranslations("ConversionWarnings");
   if (!warnings.length && !infos?.length) return null;
   return (
     <div className="flex flex-col gap-1 pl-13">
       {warnings.map((w) => (
-        <p key={w} className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+        <p key={w.key} className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
           <AlertTriangle className="h-3 w-3 shrink-0" />
-          {w}
+          {t(w.key, w.values)}
         </p>
       ))}
       {infos?.map((i) => (
-        <p key={i} className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+        <p key={i.key} className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
           <Info className="h-3 w-3 shrink-0" />
-          {i}
+          {t(i.key, i.values)}
         </p>
       ))}
     </div>

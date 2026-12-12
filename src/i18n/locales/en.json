@@ -21,9 +21,10 @@
     "video": "Video",
     "audio": "Audio",
     "compress": "Compress",
-    "docs": "Docs",
+    "help": "Help",
     "toggleMenu": "Toggle menu",
-    "changeLanguage": "Change language"
+    "changeLanguage": "Change language",
+    "toggleTheme": "Toggle theme"
   },
   "Footer": {
     "copyright": "ImageConvert © {year}",
@@ -151,21 +152,66 @@
     "noFilesReady": "No files ready to convert",
     "uploadFailed": "Upload failed"
   },
-  "DocsPage": {
-    "title": "Documentation",
-    "subtitle": "Frontend architecture, features, and technical reference",
-    "tableOfContents": "Table of Contents",
-    "overview": "Overview",
-    "technologies": "Technologies",
-    "projectStructure": "Project Structure",
-    "features": "Features",
-    "architecture": "Architecture",
-    "apiClient": "API Client",
-    "components": "Components",
-    "pages": "Pages",
-    "installation": "Installation and Setup",
-    "seeFullDocs": "For more detailed information, see the full documentation in",
-    "note": "Note"
+  "HelpPage": {
+    "metaTitle": "Help - Media Converter",
+    "title": "Help",
+    "subtitle": "Supported formats, limits and what happens to your files",
+    "formats": {
+      "heading": "Supported formats and limits",
+      "tool": "Tool",
+      "input": "Input",
+      "output": "Output",
+      "maxSize": "Max file size",
+      "sameAsInput": "Same format as the input",
+      "tools": {
+        "image": "Image converter",
+        "compress": "Image compressor",
+        "video": "Video converter",
+        "audio": "Audio converter"
+      },
+      "audioFromVideo": "The video converter can also extract just the audio track (MP3, WAV, FLAC, AAC, OGG)."
+    },
+    "options": {
+      "heading": "Conversion options",
+      "quality": {
+        "name": "Image quality",
+        "text": "1–100 for JPEG, WebP and AVIF. Lower values give smaller files with more visible compression."
+      },
+      "videoQuality": {
+        "name": "Video quality (CRF)",
+        "text": "Lower value means better quality and a larger file. MP4 uses a 0–51 scale, WebM 0–63."
+      },
+      "resolution": {
+        "name": "Resolution",
+        "text": "Resize video to 1080p, 720p, 480p or 360p, or keep the original size. Upscaling won't improve quality."
+      },
+      "trim": {
+        "name": "Trim",
+        "text": "Keep only part of a video, also when extracting its audio."
+      },
+      "bitrate": {
+        "name": "Audio bitrate",
+        "text": "32–320 kbps. Higher bitrate means better quality and a larger file."
+      },
+      "palette": {
+        "name": "PNG palette",
+        "text": "When compressing PNG, reduce it to 256 colors for a smaller file. Gradients may show banding."
+      }
+    },
+    "howItWorks": {
+      "heading": "How it works",
+      "add": "Drop files onto the page or click to choose them. You can add several at once.",
+      "choose": "Pick the output format and options, for all files or for each file separately.",
+      "convert": "Start the conversion. Images are ready right away; video and audio are queued and show their progress.",
+      "download": "Download each file separately or all of them as a ZIP archive."
+    },
+    "privacy": {
+      "heading": "What happens to your files",
+      "images": "Images are converted in memory on our server and are not saved to disk.",
+      "uploads": "Uploaded video and audio files are deleted as soon as the conversion finishes or fails.",
+      "results": "Converted video and audio files are kept for about 30 minutes so you can download them, then deleted.",
+      "jobs": "Conversion details, including the file name, are removed after 1 hour (24 hours for failed conversions)."
+    }
   },
   "NotFound": {
     "title": "404",
@@ -173,12 +219,14 @@
     "goHome": "Go back home"
   },
   "ConversionWarnings": {
-    "lossyToLossless": "Converting from lossy to lossless won't improve quality",
-    "lossyToLossy": "Double compression may reduce quality",
-    "transparencyLoss": "Transparency will be lost",
-    "animationLoss": "Animation will be lost (first frame only)",
-    "limitedSupport": "Limited browser support",
-    "largerFile": "File may be larger than original",
+    "transparencyLoss": "Transparency will be lost — JPEG/BMP don't support alpha channel",
+    "vectorLoss": "Vector scalability will be lost when converting to a raster format",
+    "rasterToSvg": "Raster to SVG conversion won't produce true vector graphics",
+    "animationLoss": "Animation will be lost — only the first frame will be kept",
+    "tiffMetadataLoss": "TIFF metadata and 16-bit color depth may be lost during conversion",
+    "lossyToLossless": "Converting from a lossy to a lossless format will increase file size without improving quality",
+    "bmpUncompressed": "BMP is uncompressed — the output file will be significantly larger",
+    "legacyVideoFormat": "{format} is a legacy format with lower compression efficiency — consider using MP4 or WebM instead",
     "upscalingWarning": "Upscaling won't improve quality — it will only increase file size"
   },
   "Formats": {

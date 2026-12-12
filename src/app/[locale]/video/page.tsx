@@ -148,7 +148,6 @@ export default function VideoPage() {
   const t = useTranslations('VideoPage');
   const tCommon = useTranslations('Common');
   const tResolutions = useTranslations('Resolutions');
-  const tWarnings = useTranslations('ConversionWarnings');
   // value -> label, also passed to <Select items> so the trigger shows the label
   const resolutionItems = RESOLUTIONS.map((r) => ({
     value: r.value || ORIGINAL_RESOLUTION,
@@ -670,7 +669,7 @@ export default function VideoPage() {
                       {isUpscale(entry) && (
                         <ConversionWarnings
                           warnings={[]}
-                          infos={[tWarnings('upscalingWarning')]}
+                          infos={[{ key: "upscalingWarning" }]}
                         />
                       )}
 

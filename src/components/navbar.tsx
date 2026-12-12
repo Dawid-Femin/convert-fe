@@ -22,7 +22,7 @@ export function Navbar() {
     { href: "/video", label: t('video') },
     { href: "/audio", label: t('audio') },
     { href: "/compress", label: t('compress') },
-    { href: "/docs", label: t('docs') },
+    { href: "/help", label: t('help') },
   ];
 
   const isDesktop = useMediaQuery("(min-width: 640px)");

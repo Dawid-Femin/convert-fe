@@ -21,9 +21,10 @@
     "video": "Wideo",
     "audio": "Audio",
     "compress": "Kompresja",
-    "docs": "Dokumentacja",
+    "help": "Pomoc",
     "toggleMenu": "Przełącz menu",
-    "changeLanguage": "Zmień język"
+    "changeLanguage": "Zmień język",
+    "toggleTheme": "Przełącz motyw"
   },
   "Footer": {
     "copyright": "ImageConvert © {year}",
@@ -151,21 +152,66 @@
     "noFilesReady": "Brak plików gotowych do konwersji",
     "uploadFailed": "Wysyłanie nie powiodło się"
   },
-  "DocsPage": {
-    "title": "Dokumentacja",
-    "subtitle": "Architektura frontendu, funkcje i dokumentacja techniczna",
-    "tableOfContents": "Spis treści",
-    "overview": "Przegląd",
-    "technologies": "Technologie",
-    "projectStructure": "Struktura projektu",
-    "features": "Funkcje",
-    "architecture": "Architektura",
-    "apiClient": "Klient API",
-    "components": "Komponenty",
-    "pages": "Strony",
-    "installation": "Instalacja i konfiguracja",
-    "seeFullDocs": "Aby uzyskać bardziej szczegółowe informacje, zobacz pełną dokumentację w",
-    "note": "Uwaga"
+  "HelpPage": {
+    "metaTitle": "Pomoc - Konwerter Multimediów",
+    "title": "Pomoc",
+    "subtitle": "Obsługiwane formaty, limity i co dzieje się z Twoimi plikami",
+    "formats": {
+      "heading": "Obsługiwane formaty i limity",
+      "tool": "Narzędzie",
+      "input": "Wejście",
+      "output": "Wyjście",
+      "maxSize": "Maks. rozmiar pliku",
+      "sameAsInput": "Ten sam format co wejściowy",
+      "tools": {
+        "image": "Konwerter obrazów",
+        "compress": "Kompresja obrazów",
+        "video": "Konwerter wideo",
+        "audio": "Konwerter audio"
+      },
+      "audioFromVideo": "Konwerter wideo potrafi też wyciągnąć samą ścieżkę dźwiękową (MP3, WAV, FLAC, AAC, OGG)."
+    },
+    "options": {
+      "heading": "Opcje konwersji",
+      "quality": {
+        "name": "Jakość obrazu",
+        "text": "1–100 dla JPEG, WebP i AVIF. Niższa wartość daje mniejszy plik i bardziej widoczną kompresję."
+      },
+      "videoQuality": {
+        "name": "Jakość wideo (CRF)",
+        "text": "Niższa wartość oznacza lepszą jakość i większy plik. MP4 używa skali 0–51, WebM 0–63."
+      },
+      "resolution": {
+        "name": "Rozdzielczość",
+        "text": "Zmień rozmiar wideo na 1080p, 720p, 480p lub 360p albo zachowaj oryginalny. Powiększanie nie poprawi jakości."
+      },
+      "trim": {
+        "name": "Przycinanie",
+        "text": "Zachowaj tylko fragment wideo, także przy wyciąganiu z niego dźwięku."
+      },
+      "bitrate": {
+        "name": "Bitrate audio",
+        "text": "32–320 kbps. Wyższy bitrate oznacza lepszą jakość i większy plik."
+      },
+      "palette": {
+        "name": "Paleta PNG",
+        "text": "Przy kompresji PNG ogranicz obraz do 256 kolorów, aby zmniejszyć plik. Na gradientach mogą pojawić się pasy."
+      }
+    },
+    "howItWorks": {
+      "heading": "Jak to działa",
+      "add": "Przeciągnij pliki na stronę lub kliknij, aby je wybrać. Możesz dodać kilka naraz.",
+      "choose": "Wybierz format wyjściowy i opcje — dla wszystkich plików lub dla każdego osobno.",
+      "convert": "Uruchom konwersję. Obrazy są gotowe od razu; wideo i audio trafiają do kolejki i pokazują postęp.",
+      "download": "Pobierz każdy plik osobno albo wszystkie naraz jako archiwum ZIP."
+    },
+    "privacy": {
+      "heading": "Co dzieje się z Twoimi plikami",
+      "images": "Obrazy są konwertowane w pamięci naszego serwera i nie są zapisywane na dysku.",
+      "uploads": "Przesłane pliki wideo i audio są usuwane zaraz po zakończeniu (lub niepowodzeniu) konwersji.",
+      "results": "Skonwertowane pliki wideo i audio są przechowywane przez około 30 minut, aby można je było pobrać, a potem usuwane.",
+      "jobs": "Szczegóły konwersji, w tym nazwa pliku, są usuwane po 1 godzinie (po 24 godzinach w przypadku nieudanej konwersji)."
+    }
   },
   "NotFound": {
     "title": "404",
@@ -173,12 +219,14 @@
     "goHome": "Wróć do strony głównej"
   },
   "ConversionWarnings": {
-    "lossyToLossless": "Konwersja ze stratnej do bezstratnej nie poprawi jakości",
-    "lossyToLossy": "Podwójna kompresja może obniżyć jakość",
-    "transparencyLoss": "Przezroczystość zostanie utracona",
-    "animationLoss": "Animacja zostanie utracona (tylko pierwsza klatka)",
-    "limitedSupport": "Ograniczone wsparcie przeglądarek",
-    "largerFile": "Plik może być większy niż oryginał",
+    "transparencyLoss": "Przezroczystość zostanie utracona — JPEG/BMP nie obsługują kanału alfa",
+    "vectorLoss": "Skalowalność wektorowa zostanie utracona przy konwersji do formatu rastrowego",
+    "rasterToSvg": "Konwersja grafiki rastrowej do SVG nie da prawdziwej grafiki wektorowej",
+    "animationLoss": "Animacja zostanie utracona — zachowana zostanie tylko pierwsza klatka",
+    "tiffMetadataLoss": "Metadane TIFF i 16-bitowa głębia kolorów mogą zostać utracone podczas konwersji",
+    "lossyToLossless": "Konwersja z formatu stratnego do bezstratnego zwiększy rozmiar pliku bez poprawy jakości",
+    "bmpUncompressed": "BMP nie jest skompresowany — plik wynikowy będzie znacznie większy",
+    "legacyVideoFormat": "{format} to przestarzały format o słabszej kompresji — rozważ MP4 lub WebM",
     "upscalingWarning": "Powiększanie nie poprawi jakości — tylko zwiększy rozmiar pliku"
   },
   "Formats": {
