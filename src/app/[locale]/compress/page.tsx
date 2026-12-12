@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
 import JSZip from "jszip";
 import { Upload, Download, Loader2, X, Trash2 } from "lucide-react";
@@ -48,6 +49,8 @@ function formatSize(bytes: number) {
 }
 
 export default function CompressPage() {
+  const t = useTranslations('CompressPage');
+  const tCommon = useTranslations('Common');
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [dragOver, setDragOver] = useState(false);
 
@@ -59,12 +62,12 @@ export default function CompressPage() {
     const entries: FileEntry[] = [];
     for (const file of Array.from(incoming)) {
       if (file.size > MAX_FILE_SIZE) {
-        toast.error(`${file.name} exceeds 20MB limit`);
+        toast.error(t('exceedsLimit', { filename: file.name }));
         continue;
       }
       const format = MIME_TO_FORMAT[file.type] ?? "";
       if (!format || !COMPRESSIBLE_FORMATS.includes(format)) {
-        toast.error(`${file.name}: format not supported for compression`);
+        toast.error(t('unsupportedFormat', { filename: file.name }));
         continue;
       }
       entries.push({
@@ -97,7 +100,7 @@ export default function CompressPage() {
     mutationFn: async () => {
       const toCompress = files.filter((f) => f.status !== "done");
       if (!toCompress.length) {
-        toast.error("No files to compress");
+        toast.error(t('noFilesToCompress'));
         return;
       }
 
@@ -120,7 +123,7 @@ export default function CompressPage() {
         }),
       );
     },
-    onSuccess: () => toast.success("Compression complete"),
+    onSuccess: () => toast.success(t('compressionComplete')),
   });
 
   const downloadFile = (entry: FileEntry) => {
@@ -166,17 +169,17 @@ export default function CompressPage() {
   return (
     <main className="flex-1 flex flex-col items-center p-4 gap-6 max-w-4xl mx-auto w-full">
       <section className="w-full rounded-lg border bg-gradient-to-br from-muted/50 to-muted px-6 py-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">Compress your images</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Reduce file size while keeping the same format — supports JPEG, PNG, WebP, AVIF and TIFF.
+          {t('subtitle')}
         </p>
       </section>
 
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>Image Compressor</CardTitle>
+          <CardTitle>{t('cardTitle')}</CardTitle>
           <CardDescription>
-            Upload images and adjust quality to reduce file size
+            {t('cardDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -199,8 +202,8 @@ export default function CompressPage() {
           >
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
               <Upload className="h-8 w-8" />
-              <p>Drop images here or click to browse</p>
-              <p className="text-xs">JPEG, PNG, WebP, AVIF, TIFF</p>
+              <p>{t('dropZone')}</p>
+              <p className="text-xs">{t('formats')}</p>
             </div>
             <input
               id="compress-input"
@@ -223,7 +226,7 @@ export default function CompressPage() {
                   disabled={isCompressing || readyCount === 0}
                 >
                   {isCompressing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  {isCompressing ? "Compressing..." : `Compress (${readyCount})`}
+                  {isCompressing ? t('compressing') : t('compressCount', { count: readyCount })}
                 </Button>
 
                 <div className="flex-1" />
@@ -239,14 +242,14 @@ export default function CompressPage() {
                     </span>
                     <Button variant="outline" onClick={downloadAll}>
                       <Download className="h-4 w-4 mr-2" />
-                      Download All ({doneCount})
+                      {t('downloadAll', { count: doneCount })}
                     </Button>
                   </>
                 )}
 
                 <Button variant="ghost" onClick={clearAll} disabled={isCompressing}>
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Clear
+                  {t('clear')}
                 </Button>
               </div>
 
@@ -293,10 +296,10 @@ export default function CompressPage() {
                       </span>
 
                       <span className="w-20 text-xs text-center shrink-0">
-                        {entry.status === "ready" && <span className="text-muted-foreground">Ready</span>}
+                        {entry.status === "ready" && <span className="text-muted-foreground">{tCommon('ready')}</span>}
                         {entry.status === "compressing" && <Loader2 className="h-4 w-4 animate-spin mx-auto" />}
-                        {entry.status === "done" && <span className="text-green-600">Done</span>}
-                        {entry.status === "error" && <span className="text-red-600">Error</span>}
+                        {entry.status === "done" && <span className="text-green-600">{tCommon('done')}</span>}
+                        {entry.status === "error" && <span className="text-red-600">{tCommon('error')}</span>}
                       </span>
 
                       {entry.status === "done" ? (

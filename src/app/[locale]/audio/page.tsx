@@ -2,16 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
 import JSZip from "jszip";
-import { Upload, Download, Loader2, X, Trash2, Video, Scissors } from "lucide-react";
+import { Upload, Download, Loader2, X, Trash2, Music } from "lucide-react";
 import {
-  getVideoFormats,
-  submitVideoConversion,
-  getVideoJobStatus,
-  downloadVideoJob,
+  getAudioFormats,
+  submitAudioConversion,
+  getAudioJobStatus,
+  downloadAudioJob,
 } from "@/lib/api";
-import { ConversionWarnings, getVideoWarnings } from "@/components/conversion-warnings";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -36,76 +36,32 @@ interface FileEntry {
   file: File;
   sourceFormat: string;
   targetFormat: string;
-  quality: number;
-  resolution: string;
-  trimStart: number;
-  trimEnd: number;
-  trimEnabled: boolean;
-  duration: number;
+  bitrate: number;
   status: Status;
   jobId?: string;
   progress: number;
   result?: Blob;
   error?: string;
-  width?: number;
-  height?: number;
 }
 
-const MAX_FILE_SIZE = 500 * 1024 * 1024;
-const QUALITY_FORMATS = ["mp4", "webm"];
-const AUDIO_EXTRACT_FORMATS = ["mp3", "wav", "flac", "aac", "ogg"];
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
+const BITRATE_FORMATS = ["mp3", "aac", "ogg", "opus"];
 const POLL_INTERVAL = 1500;
 
-const RESOLUTIONS = [
-  { label: "Original", value: "" },
-  { label: "1920×1080", value: "1920x1080" },
-  { label: "1280×720", value: "1280x720" },
-  { label: "854×480", value: "854x480" },
-  { label: "640×360", value: "640x360" },
-];
-
-const VIDEO_MIME_TO_FORMAT: Record<string, string> = {
-  "video/mp4": "mp4",
-  "video/x-msvideo": "avi",
-  "video/quicktime": "mov",
-  "video/x-matroska": "mkv",
-  "video/webm": "webm",
-  "video/x-flv": "flv",
-  "video/x-ms-wmv": "wmv",
-  "video/3gpp": "3gp",
-  "video/x-m4v": "m4v",
-  "video/mp2t": "ts",
-  "video/ogg": "ogg",
-  "video/x-ms-vob": "vob",
+const AUDIO_MIME_TO_FORMAT: Record<string, string> = {
+  "audio/mpeg": "mp3",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/flac": "flac",
+  "audio/aac": "aac",
+  "audio/ogg": "ogg",
+  "audio/x-ms-wma": "wma",
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/opus": "opus",
+  "audio/aiff": "aiff",
+  "audio/x-aiff": "aiff",
 };
-
-function getVideoInfo(file: File): Promise<{ width: number; height: number; duration: number }> {
-  return new Promise((resolve, reject) => {
-    const video = document.createElement("video");
-    video.preload = "metadata";
-    video.onloadedmetadata = () => {
-      resolve({
-        width: video.videoWidth,
-        height: video.videoHeight,
-        duration: video.duration,
-      });
-      URL.revokeObjectURL(video.src);
-    };
-    video.onerror = () => {
-      URL.revokeObjectURL(video.src);
-      reject();
-    };
-    video.src = URL.createObjectURL(file);
-  });
-}
-
-function formatTime(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
 
 function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -117,22 +73,23 @@ function baseName(filename: string) {
   return filename.replace(/\.[^.]+$/, "");
 }
 
-export default function VideoPage() {
+export default function AudioPage() {
+  const t = useTranslations('AudioPage');
+  const tCommon = useTranslations('Common');
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState("");
   const [dragOver, setDragOver] = useState(false);
-  const pollRef = useRef<ReturnType<typeof setInterval>>();
+  const pollRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   const { data: formats } = useQuery({
-    queryKey: ["videoFormats"],
-    queryFn: getVideoFormats,
+    queryKey: ["audioFormats"],
+    queryFn: getAudioFormats,
   });
 
   const updateFile = useCallback((id: string, patch: Partial<FileEntry>) => {
     setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   }, []);
 
-  // Poll active jobs
   useEffect(() => {
     const activeJobs = files.filter(
       (f) => f.jobId && (f.status === "pending" || f.status === "active"),
@@ -147,9 +104,9 @@ export default function VideoPage() {
       for (const entry of activeJobs) {
         if (!entry.jobId) continue;
         try {
-          const status = await getVideoJobStatus(entry.jobId);
+          const status = await getAudioJobStatus(entry.jobId);
           if (status.status === "completed") {
-            const blob = await downloadVideoJob(entry.jobId);
+            const blob = await downloadAudioJob(entry.jobId);
             updateFile(entry.id, { status: "completed", progress: 100, result: blob });
           } else if (status.status === "failed") {
             updateFile(entry.id, { status: "failed", error: status.error });
@@ -173,12 +130,12 @@ export default function VideoPage() {
       const entries: FileEntry[] = [];
       for (const file of Array.from(incoming)) {
         if (file.size > MAX_FILE_SIZE) {
-          toast.error(`${file.name} exceeds 500MB limit`);
+          toast.error(t('exceedsLimit', { filename: file.name }));
           continue;
         }
-        const sourceFormat = VIDEO_MIME_TO_FORMAT[file.type] ?? "";
+        const sourceFormat = AUDIO_MIME_TO_FORMAT[file.type] ?? "";
         if (!sourceFormat) {
-          toast.error(`${file.name}: unsupported video format`);
+          toast.error(t('unsupportedFormat', { filename: file.name }));
           continue;
         }
         entries.push({
@@ -186,27 +143,14 @@ export default function VideoPage() {
           file,
           sourceFormat,
           targetFormat: globalFormat === sourceFormat ? "" : globalFormat,
-          quality: 23,
-          resolution: "",
-          trimStart: 0,
-          trimEnd: 0,
-          trimEnabled: false,
-          duration: 0,
+          bitrate: 192,
           status: "ready",
           progress: 0,
         });
       }
       setFiles((prev) => [...prev, ...entries]);
-
-      for (const entry of entries) {
-        getVideoInfo(entry.file)
-          .then(({ width, height, duration }) =>
-            updateFile(entry.id, { width, height, duration, trimEnd: Math.floor(duration) }),
-          )
-          .catch(() => {});
-      }
     },
-    [globalFormat, updateFile],
+    [globalFormat],
   );
 
   const removeFile = useCallback((id: string) => {
@@ -221,24 +165,20 @@ export default function VideoPage() {
   const convertAll = useCallback(async () => {
     const toConvert = files.filter((f) => f.status === "ready" && f.targetFormat);
     if (!toConvert.length) {
-      toast.error("No files ready to convert");
+      toast.error(t('noFilesReady'));
       return;
     }
 
     for (const entry of toConvert) {
       updateFile(entry.id, { status: "uploading" });
       try {
-        const quality = QUALITY_FORMATS.includes(entry.targetFormat)
-          ? entry.quality
+        const bitrate = BITRATE_FORMATS.includes(entry.targetFormat)
+          ? entry.bitrate
           : undefined;
-        const resolution = entry.resolution || undefined;
-        const { jobId } = await submitVideoConversion(
+        const { jobId } = await submitAudioConversion(
           entry.file,
           entry.targetFormat,
-          quality,
-          resolution,
-          entry.trimEnabled && entry.trimStart > 0 ? String(entry.trimStart) : undefined,
-          entry.trimEnabled && entry.trimEnd < entry.duration ? String(entry.trimEnd) : undefined,
+          bitrate,
         );
         updateFile(entry.id, { status: "pending", jobId });
       } catch {
@@ -268,7 +208,7 @@ export default function VideoPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "converted-videos.zip";
+    a.download = "converted-audio.zip";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -291,21 +231,20 @@ export default function VideoPage() {
   return (
     <main className="flex-1 flex flex-col items-center p-4 gap-6 max-w-4xl mx-auto w-full">
       <section className="w-full rounded-lg border bg-gradient-to-br from-muted/50 to-muted px-6 py-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">Convert your videos in seconds</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Drop files below to convert between MP4, WebM, AVI, MOV and more — supports files up to 500MB.
+          {t('subtitle')}
         </p>
       </section>
 
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>Video Converter</CardTitle>
+          <CardTitle>Audio Converter</CardTitle>
           <CardDescription>
-            Upload videos and convert them to different formats (max 500MB)
+            Upload audio files and convert them to different formats
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* Drop zone */}
           <div
             role="button"
             tabIndex={0}
@@ -315,10 +254,10 @@ export default function VideoPage() {
             }}
             onDragLeave={() => setDragOver(false)}
             onDrop={onDrop}
-            onClick={() => document.getElementById("video-input")?.click()}
+            onClick={() => document.getElementById("audio-input")?.click()}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ")
-                document.getElementById("video-input")?.click();
+                document.getElementById("audio-input")?.click();
             }}
             className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
               dragOver
@@ -328,13 +267,13 @@ export default function VideoPage() {
           >
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
               <Upload className="h-8 w-8" />
-              <p>Drop videos here or click to browse</p>
-              <p className="text-xs">MP4, AVI, MOV, MKV, WebM, FLV, WMV, 3GP, M4V, TS, OGG, VOB</p>
+              <p>{t('dropZone')}</p>
+              <p className="text-xs">{t('formats')}</p>
             </div>
             <input
-              id="video-input"
+              id="audio-input"
               type="file"
-              accept="video/*"
+              accept="audio/*"
               multiple
               className="hidden"
               onChange={(e) => {
@@ -346,7 +285,6 @@ export default function VideoPage() {
 
           {files.length > 0 && (
             <>
-              {/* Toolbar */}
               <div className="flex items-center gap-3 flex-wrap">
                 <Select
                   value={globalFormat || null}
@@ -367,16 +305,10 @@ export default function VideoPage() {
                   }}
                 >
                   <SelectTrigger className="w-40">
-                    <SelectValue placeholder="Convert all to" />
+                    <SelectValue placeholder={t('convertAllTo')} />
                   </SelectTrigger>
                   <SelectContent>
-                    {formats?.output.filter((f) => !AUDIO_EXTRACT_FORMATS.includes(f)).map((f) => (
-                      <SelectItem key={f} value={f}>
-                        {f.toUpperCase()}
-                      </SelectItem>
-                    ))}
-                    <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Audio only</div>
-                    {formats?.output.filter((f) => AUDIO_EXTRACT_FORMATS.includes(f)).map((f) => (
+                    {formats?.output.map((f) => (
                       <SelectItem key={f} value={f}>
                         {f.toUpperCase()}
                       </SelectItem>
@@ -397,37 +329,34 @@ export default function VideoPage() {
                 {doneCount > 0 && (
                   <Button variant="outline" onClick={downloadAll}>
                     <Download className="h-4 w-4 mr-2" />
-                    Download All ({doneCount})
+                    {t('downloadAll', { count: doneCount })}
                   </Button>
                 )}
 
                 <Button variant="ghost" onClick={clearAll} disabled={isProcessing}>
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Clear
+                  {t('clear')}
                 </Button>
               </div>
 
-              {/* File list */}
               <div className="space-y-2">
                 {files.map((entry) => {
-                  const showQuality =
-                    QUALITY_FORMATS.includes(entry.targetFormat) &&
+                  const showBitrate =
+                    BITRATE_FORMATS.includes(entry.targetFormat) &&
                     entry.status === "ready";
 
                   return (
                     <div key={entry.id} className="rounded-lg border p-3 space-y-2">
                       <div className="flex items-center gap-3">
-                        <Video className="h-10 w-10 text-muted-foreground shrink-0" />
+                        <Music className="h-10 w-10 text-muted-foreground shrink-0" />
 
                         <div className="min-w-0 flex-1">
                           <span className="text-sm truncate block">
                             {entry.file.name}
                           </span>
-                          {entry.width && entry.height && (
-                            <span className="text-xs text-muted-foreground">
-                              {entry.width}×{entry.height}
-                            </span>
-                          )}
+                          <span className="text-xs text-muted-foreground">
+                            {entry.sourceFormat.toUpperCase()}
+                          </span>
                         </div>
 
                         <Select
@@ -442,15 +371,7 @@ export default function VideoPage() {
                           </SelectTrigger>
                           <SelectContent>
                             {formats?.output
-                              .filter((f) => f !== entry.sourceFormat && !AUDIO_EXTRACT_FORMATS.includes(f))
-                              .map((f) => (
-                                <SelectItem key={f} value={f}>
-                                  {f.toUpperCase()}
-                                </SelectItem>
-                              ))}
-                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Audio only</div>
-                            {formats?.output
-                              .filter((f) => AUDIO_EXTRACT_FORMATS.includes(f))
+                              .filter((f) => f !== entry.sourceFormat)
                               .map((f) => (
                                 <SelectItem key={f} value={f}>
                                   {f.toUpperCase()}
@@ -530,7 +451,6 @@ export default function VideoPage() {
                         )}
                       </div>
 
-                      {/* Progress bar for active conversions */}
                       {(entry.status === "pending" || entry.status === "active") && (
                         <div className="w-full bg-muted rounded-full h-1.5">
                           <div
@@ -540,102 +460,23 @@ export default function VideoPage() {
                         </div>
                       )}
 
-                      {/* Quality + Resolution + Trim controls */}
-                      {entry.status === "ready" && entry.targetFormat && !AUDIO_EXTRACT_FORMATS.includes(entry.targetFormat) && (
-                        <div className="flex items-center gap-4 pl-13 flex-wrap">
-                          {showQuality && (
-                            <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
-                              <div className="flex items-center gap-3">
-                                <span className="text-xs text-muted-foreground w-20 shrink-0">
-                                  CRF: {entry.quality}
-                                </span>
-                                <Slider
-                                  min={0}
-                                  max={51}
-                                  step={1}
-                                  value={[entry.quality]}
-                                  onValueChange={(v) =>
-                                    updateFile(entry.id, { quality: Array.isArray(v) ? v[0] : v })
-                                  }
-                                  className="flex-1"
-                                />
-                              </div>
-                              <span className="text-xs text-muted-foreground">
-                                Lower value = better quality, larger file
-                              </span>
-                            </div>
-                          )}
-                          <Select
-                            value={entry.resolution || null}
-                            onValueChange={(v) => updateFile(entry.id, { resolution: v })}
-                          >
-                            <SelectTrigger className="w-36 shrink-0">
-                              <SelectValue placeholder="Resolution" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {RESOLUTIONS.map((r) => (
-                                <SelectItem key={r.value} value={r.value || "original"}>
-                                  {r.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
-
-                      {entry.status === "ready" && entry.duration > 0 && (
-                        <div className="space-y-2 pl-13">
-                          <Button
-                            size="sm"
-                            variant={entry.trimEnabled ? "secondary" : "outline"}
-                            className="text-xs"
-                            onClick={() =>
-                              updateFile(entry.id, {
-                                trimEnabled: !entry.trimEnabled,
-                                ...(!entry.trimEnabled ? {} : { trimStart: 0, trimEnd: Math.floor(entry.duration) }),
-                              })
+                      {showBitrate && (
+                        <div className="flex items-center gap-3 pl-13">
+                          <span className="text-xs text-muted-foreground w-24 shrink-0">
+                            Bitrate: {entry.bitrate} kbps
+                          </span>
+                          <Slider
+                            min={32}
+                            max={320}
+                            step={32}
+                            value={[entry.bitrate]}
+                            onValueChange={(v) =>
+                              updateFile(entry.id, { bitrate: Array.isArray(v) ? v[0] : v })
                             }
-                          >
-                            <Scissors className="h-3 w-3 mr-1" />
-                            {entry.trimEnabled
-                              ? `Trim: ${formatTime(entry.trimStart)} – ${formatTime(entry.trimEnd)}`
-                              : "Trim"}
-                          </Button>
-                          {entry.trimEnabled && (
-                            <div className="flex items-center gap-3">
-                              <span className="text-xs text-muted-foreground shrink-0 w-12 text-right">
-                                {formatTime(entry.trimStart)}
-                              </span>
-                              <Slider
-                                min={0}
-                                max={Math.floor(entry.duration)}
-                                step={1}
-                                value={[entry.trimStart, entry.trimEnd]}
-                                onValueChange={(v) => {
-                                  if (Array.isArray(v) && v.length === 2) {
-                                    updateFile(entry.id, { trimStart: v[0], trimEnd: v[1] });
-                                  }
-                                }}
-                                className="flex-1"
-                              />
-                              <span className="text-xs text-muted-foreground shrink-0 w-12">
-                                {formatTime(entry.trimEnd)}
-                              </span>
-                            </div>
-                          )}
+                            className="flex-1"
+                          />
                         </div>
                       )}
-
-                      {entry.resolution && entry.resolution !== "original" && (
-                        <ConversionWarnings
-                          warnings={[]}
-                          infos={["Upscaling won't improve quality — it will only increase file size"]}
-                        />
-                      )}
-
-                      <ConversionWarnings
-                        warnings={getVideoWarnings(entry.sourceFormat, entry.targetFormat)}
-                      />
                     </div>
                   );
                 })}
