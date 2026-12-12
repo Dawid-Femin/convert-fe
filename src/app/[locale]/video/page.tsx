@@ -53,12 +53,26 @@ interface FileEntry {
 }
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
-const QUALITY_FORMATS = ["mp4", "webm"];
+// CRF scales differ per encoder: libx264 (mp4) is 0-51, libvpx-vp9 (webm) 0-63.
+// Defaults give comparable visual quality on both.
+const QUALITY_SETTINGS: Record<string, { default: number; max: number }> = {
+  mp4: { default: 23, max: 51 },
+  webm: { default: 32, max: 63 },
+};
+
+/** Patch for switching an entry's target format; resets quality to that format's default. */
+function targetFormatPatch(targetFormat: string): { targetFormat: string; quality?: number } {
+  const settings = QUALITY_SETTINGS[targetFormat];
+  return settings ? { targetFormat, quality: settings.default } : { targetFormat };
+}
+
 const AUDIO_EXTRACT_FORMATS = ["mp3", "wav", "flac", "aac", "ogg"];
 const POLL_INTERVAL = 1500;
 
+const ORIGINAL_RESOLUTION = "original";
+
 const RESOLUTIONS = [
-  { label: "Original", value: "" },
+  { label: "", value: "" }, // label comes from translations (Resolutions.original)
   { label: "1920×1080", value: "1920x1080" },
   { label: "1280×720", value: "1280x720" },
   { label: "854×480", value: "854x480" },
@@ -100,6 +114,18 @@ function getVideoInfo(file: File): Promise<{ width: number; height: number; dura
   });
 }
 
+/**
+ * True when the chosen resolution is larger than the source video in either
+ * dimension. False for audio targets and when the source size is unknown
+ * (the browser could not read the video's metadata).
+ */
+function isUpscale(entry: FileEntry): boolean {
+  if (!entry.resolution || AUDIO_EXTRACT_FORMATS.includes(entry.targetFormat)) return false;
+  if (!entry.width || !entry.height) return false;
+  const [width, height] = entry.resolution.split("x").map(Number);
+  return width > entry.width || height > entry.height;
+}
+
 function formatTime(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -121,6 +147,13 @@ function baseName(filename: string) {
 export default function VideoPage() {
   const t = useTranslations('VideoPage');
   const tCommon = useTranslations('Common');
+  const tResolutions = useTranslations('Resolutions');
+  const tWarnings = useTranslations('ConversionWarnings');
+  // value -> label, also passed to <Select items> so the trigger shows the label
+  const resolutionItems = RESOLUTIONS.map((r) => ({
+    value: r.value || ORIGINAL_RESOLUTION,
+    label: r.value ? r.label : tResolutions('original'),
+  }));
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState("");
   const [dragOver, setDragOver] = useState(false);
@@ -188,8 +221,8 @@ export default function VideoPage() {
           id: crypto.randomUUID(),
           file,
           sourceFormat,
-          targetFormat: globalFormat === sourceFormat ? "" : globalFormat,
-          quality: 23,
+          quality: QUALITY_SETTINGS.mp4.default,
+          ...targetFormatPatch(globalFormat === sourceFormat ? "" : globalFormat),
           resolution: "",
           trimStart: 0,
           trimEnd: 0,
@@ -209,7 +242,7 @@ export default function VideoPage() {
           .catch(() => {});
       }
     },
-    [globalFormat, updateFile],
+    [globalFormat, updateFile, t],
   );
 
   const removeFile = useCallback((id: string) => {
@@ -231,7 +264,7 @@ export default function VideoPage() {
     for (const entry of toConvert) {
       updateFile(entry.id, { status: "uploading" });
       try {
-        const quality = QUALITY_FORMATS.includes(entry.targetFormat)
+        const quality = QUALITY_SETTINGS[entry.targetFormat]
           ? entry.quality
           : undefined;
         const resolution = entry.resolution || undefined;
@@ -245,10 +278,10 @@ export default function VideoPage() {
         );
         updateFile(entry.id, { status: "pending", jobId });
       } catch {
-        updateFile(entry.id, { status: "failed", error: "Upload failed" });
+        updateFile(entry.id, { status: "failed", error: t('uploadFailed') });
       }
     }
-  }, [files, updateFile]);
+  }, [files, updateFile, t]);
 
   const downloadFile = (entry: FileEntry) => {
     if (!entry.result) return;
@@ -360,7 +393,7 @@ export default function VideoPage() {
                       setFiles((prev) =>
                         prev.map((f) =>
                           f.status === "ready" && f.sourceFormat !== fmt
-                            ? { ...f, targetFormat: fmt }
+                            ? { ...f, ...targetFormatPatch(fmt) }
                             : f.status === "ready" && f.sourceFormat === fmt
                               ? { ...f, targetFormat: "" }
                               : f,
@@ -378,7 +411,7 @@ export default function VideoPage() {
                         {f.toUpperCase()}
                       </SelectItem>
                     ))}
-                    <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Audio only</div>
+                    <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{t('audioOnly')}</div>
                     {formats?.output.filter((f) => AUDIO_EXTRACT_FORMATS.includes(f)).map((f) => (
                       <SelectItem key={f} value={f}>
                         {f.toUpperCase()}
@@ -392,7 +425,7 @@ export default function VideoPage() {
                   disabled={isProcessing || readyCount === 0}
                 >
                   {isProcessing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  {isProcessing ? "Processing..." : `Convert (${readyCount})`}
+                  {isProcessing ? t('processing') : t('convertCount', { count: readyCount })}
                 </Button>
 
                 <div className="flex-1" />
@@ -414,7 +447,7 @@ export default function VideoPage() {
               <div className="space-y-2">
                 {files.map((entry) => {
                   const showQuality =
-                    QUALITY_FORMATS.includes(entry.targetFormat) &&
+                    entry.targetFormat in QUALITY_SETTINGS &&
                     entry.status === "ready";
 
                   return (
@@ -436,12 +469,12 @@ export default function VideoPage() {
                         <Select
                           value={entry.targetFormat || null}
                           onValueChange={(v) =>
-                            updateFile(entry.id, { targetFormat: v ?? "" })
+                            updateFile(entry.id, targetFormatPatch(v ?? ""))
                           }
                           disabled={entry.status !== "ready"}
                         >
                           <SelectTrigger className="w-28 shrink-0">
-                            <SelectValue placeholder="Format" />
+                            <SelectValue placeholder={t('format')} />
                           </SelectTrigger>
                           <SelectContent>
                             {formats?.output
@@ -451,7 +484,7 @@ export default function VideoPage() {
                                   {f.toUpperCase()}
                                 </SelectItem>
                               ))}
-                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Audio only</div>
+                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{t('audioOnly')}</div>
                             {formats?.output
                               .filter((f) => AUDIO_EXTRACT_FORMATS.includes(f))
                               .map((f) => (
@@ -492,10 +525,10 @@ export default function VideoPage() {
 
                         <span className="w-24 text-xs text-center shrink-0">
                           {entry.status === "ready" && (
-                            <span className="text-muted-foreground">Ready</span>
+                            <span className="text-muted-foreground">{tCommon('ready')}</span>
                           )}
                           {entry.status === "uploading" && (
-                            <span className="text-muted-foreground">Uploading…</span>
+                            <span className="text-muted-foreground">{tCommon('uploading')}</span>
                           )}
                           {(entry.status === "pending" || entry.status === "active") && (
                             <span className="flex items-center justify-center gap-1">
@@ -504,10 +537,10 @@ export default function VideoPage() {
                             </span>
                           )}
                           {entry.status === "completed" && (
-                            <span className="text-green-600">Done</span>
+                            <span className="text-green-600">{tCommon('done')}</span>
                           )}
                           {entry.status === "failed" && (
-                            <span className="text-red-600" title={entry.error}>Error</span>
+                            <span className="text-red-600" title={entry.error}>{tCommon('error')}</span>
                           )}
                         </span>
 
@@ -516,7 +549,7 @@ export default function VideoPage() {
                             size="icon"
                             variant="ghost"
                             onClick={() => downloadFile(entry)}
-                            aria-label="Download"
+                            aria-label={t('download')}
                           >
                             <Download className="h-4 w-4" />
                           </Button>
@@ -526,7 +559,7 @@ export default function VideoPage() {
                             variant="ghost"
                             onClick={() => removeFile(entry.id)}
                             disabled={entry.status !== "ready"}
-                            aria-label="Remove"
+                            aria-label={t('remove')}
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -550,11 +583,11 @@ export default function VideoPage() {
                             <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
                               <div className="flex items-center gap-3">
                                 <span className="text-xs text-muted-foreground w-20 shrink-0">
-                                  CRF: {entry.quality}
+                                  {t('crf', { crf: entry.quality })}
                                 </span>
                                 <Slider
                                   min={0}
-                                  max={51}
+                                  max={QUALITY_SETTINGS[entry.targetFormat].max}
                                   step={1}
                                   value={[entry.quality]}
                                   onValueChange={(v) =>
@@ -564,20 +597,25 @@ export default function VideoPage() {
                                 />
                               </div>
                               <span className="text-xs text-muted-foreground">
-                                Lower value = better quality, larger file
+                                {t('crfHint')}
                               </span>
                             </div>
                           )}
                           <Select
-                            value={entry.resolution || null}
-                            onValueChange={(v) => updateFile(entry.id, { resolution: v ?? "" })}
+                            // "" in state means original size; ORIGINAL_RESOLUTION exists only as
+                            // the Select item value, so it is never sent to the backend.
+                            value={entry.resolution || ORIGINAL_RESOLUTION}
+                            items={resolutionItems}
+                            onValueChange={(v) =>
+                              updateFile(entry.id, { resolution: v && v !== ORIGINAL_RESOLUTION ? v : "" })
+                            }
                           >
                             <SelectTrigger className="w-36 shrink-0">
-                              <SelectValue placeholder="Resolution" />
+                              <SelectValue placeholder={t('resolution')} />
                             </SelectTrigger>
                             <SelectContent>
-                              {RESOLUTIONS.map((r) => (
-                                <SelectItem key={r.value} value={r.value || "original"}>
+                              {resolutionItems.map((r) => (
+                                <SelectItem key={r.value} value={r.value}>
                                   {r.label}
                                 </SelectItem>
                               ))}
@@ -601,8 +639,8 @@ export default function VideoPage() {
                           >
                             <Scissors className="h-3 w-3 mr-1" />
                             {entry.trimEnabled
-                              ? `Trim: ${formatTime(entry.trimStart)} – ${formatTime(entry.trimEnd)}`
-                              : "Trim"}
+                              ? t('trimRange', { start: formatTime(entry.trimStart), end: formatTime(entry.trimEnd) })
+                              : t('trim')}
                           </Button>
                           {entry.trimEnabled && (
                             <div className="flex items-center gap-3">
@@ -629,10 +667,10 @@ export default function VideoPage() {
                         </div>
                       )}
 
-                      {entry.resolution && entry.resolution !== "original" && (
+                      {isUpscale(entry) && (
                         <ConversionWarnings
                           warnings={[]}
-                          infos={["Upscaling won't improve quality — it will only increase file size"]}
+                          infos={[tWarnings('upscalingWarning')]}
                         />
                       )}
 
