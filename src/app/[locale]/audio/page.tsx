@@ -4,15 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
-import { Download, Loader2, X, Trash2, Music } from "lucide-react";
+import { Download, Loader2, Trash2, Music } from "lucide-react";
 import {
   getAudioFormats,
   submitAudioConversion,
   getAudioJobStatus,
   downloadAudioJob,
 } from "@/lib/api";
-import { baseName, downloadBlob, downloadZip, formatSize } from "@/lib/files";
+import { baseName, downloadBlob, downloadZip } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
+import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -31,6 +32,15 @@ import {
 import { Slider } from "@/components/ui/slider";
 
 type Status = "ready" | "uploading" | "pending" | "active" | "completed" | "failed";
+
+const FILE_ROW_STATE: Record<Status, FileRowState> = {
+  ready: "ready",
+  uploading: "uploading",
+  pending: "working",
+  active: "working",
+  completed: "done",
+  failed: "error",
+};
 
 interface FileEntry {
   id: string;
@@ -66,7 +76,6 @@ const AUDIO_MIME_TO_FORMAT: Record<string, string> = {
 
 export default function AudioPage() {
   const t = useTranslations('AudioPage');
-  const tCommon = useTranslations('Common');
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState("");
   const pollRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
@@ -341,75 +350,24 @@ export default function AudioPage() {
                           </SelectContent>
                         </Select>
 
-                        <span className="text-xs text-muted-foreground text-right shrink-0 whitespace-nowrap">
-                          {formatSize(entry.file.size)}
-                          {entry.status === "completed" && entry.result && (
-                            <>
-                              {" → "}
-                              {formatSize(entry.result.size)}
-                              {" "}
-                              <span
-                                className={
-                                  entry.result.size < entry.file.size
-                                    ? "text-green-600"
-                                    : "text-red-600"
-                                }
-                              >
-                                ({entry.result.size < entry.file.size ? "-" : "+"}
-                                {Math.abs(
-                                  Math.round(
-                                    ((entry.result.size - entry.file.size) /
-                                      entry.file.size) *
-                                      100,
-                                  ),
-                                )}
-                                %)
-                              </span>
-                            </>
-                          )}
-                        </span>
+                        <SizeChange
+                          original={entry.file.size}
+                          result={entry.status === "completed" ? entry.result?.size : undefined}
+                        />
 
-                        <span className="w-24 text-xs text-center shrink-0">
-                          {entry.status === "ready" && (
-                            <span className="text-muted-foreground">{tCommon('ready')}</span>
-                          )}
-                          {entry.status === "uploading" && (
-                            <span className="text-muted-foreground">{tCommon('uploading')}</span>
-                          )}
-                          {(entry.status === "pending" || entry.status === "active") && (
-                            <span className="flex items-center justify-center gap-1">
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                              {entry.progress}%
-                            </span>
-                          )}
-                          {entry.status === "completed" && (
-                            <span className="text-green-600">{tCommon('done')}</span>
-                          )}
-                          {entry.status === "failed" && (
-                            <span className="text-red-600" title={entry.error}>{tCommon('error')}</span>
-                          )}
-                        </span>
+                        <FileStatus
+                          state={FILE_ROW_STATE[entry.status]}
+                          progress={entry.progress}
+                          error={entry.error}
+                          className="w-24"
+                        />
 
-                        {entry.status === "completed" ? (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => downloadFile(entry)}
-                            aria-label={t('download')}
-                          >
-                            <Download className="h-4 w-4" />
-                          </Button>
-                        ) : (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => removeFile(entry.id)}
-                            disabled={entry.status !== "ready"}
-                            aria-label={t('remove')}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        )}
+                        <FileActions
+                          done={entry.status === "completed"}
+                          onDownload={() => downloadFile(entry)}
+                          onRemove={() => removeFile(entry.id)}
+                          removeDisabled={entry.status !== "ready"}
+                        />
                       </div>
 
                       {(entry.status === "pending" || entry.status === "active") && (

@@ -4,11 +4,12 @@ import { useCallback, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
-import { Download, Loader2, X, Trash2 } from "lucide-react";
+import { Download, Loader2, Trash2 } from "lucide-react";
 import { getFormats, convertImage, getImageMetadata } from "@/lib/api";
 import { getImageWarnings, getImageInfos, ConversionWarnings } from "@/components/conversion-warnings";
-import { baseName, downloadBlob, downloadZip, formatSize } from "@/lib/files";
+import { baseName, downloadBlob, downloadZip } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
+import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -28,6 +29,13 @@ import {
 import { Slider } from "@/components/ui/slider";
 
 type Status = "ready" | "converting" | "done" | "error";
+
+const FILE_ROW_STATE: Record<Status, FileRowState> = {
+  ready: "ready",
+  converting: "working",
+  done: "done",
+  error: "error",
+};
 
 interface FileEntry {
   id: string;
@@ -59,7 +67,6 @@ const MIME_TO_FORMAT: Record<string, string> = {
 
 export default function Home() {
   const t = useTranslations('ImagePage');
-  const tCommon = useTranslations('Common');
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState<string>("");
 
@@ -313,69 +320,22 @@ export default function Home() {
                           </SelectContent>
                         </Select>
 
-                        <span className="text-xs text-muted-foreground text-right shrink-0 whitespace-nowrap">
-                          {formatSize(entry.file.size)}
-                          {entry.status === "done" && entry.result && (
-                            <>
-                              {" → "}
-                              {formatSize(entry.result.size)}
-                              {" "}
-                              <span
-                                className={
-                                  entry.result.size < entry.file.size
-                                    ? "text-green-600"
-                                    : "text-red-600"
-                                }
-                              >
-                                ({entry.result.size < entry.file.size ? "-" : "+"}
-                                {Math.abs(
-                                  Math.round(
-                                    ((entry.result.size - entry.file.size) /
-                                      entry.file.size) *
-                                      100,
-                                  ),
-                                )}
-                                %)
-                              </span>
-                            </>
-                          )}
-                        </span>
+                        <SizeChange
+                          original={entry.file.size}
+                          result={entry.status === "done" ? entry.result?.size : undefined}
+                        />
 
-                        <span className="w-20 text-xs text-center shrink-0">
-                          {entry.status === "ready" && (
-                            <span className="text-muted-foreground">{tCommon('ready')}</span>
-                          )}
-                          {entry.status === "converting" && (
-                            <Loader2 className="h-4 w-4 animate-spin mx-auto" />
-                          )}
-                          {entry.status === "done" && (
-                            <span className="text-green-600">{tCommon('done')}</span>
-                          )}
-                          {entry.status === "error" && (
-                            <span className="text-red-600">{tCommon('error')}</span>
-                          )}
-                        </span>
+                        <FileStatus
+                          state={FILE_ROW_STATE[entry.status]}
+                          className="w-20"
+                        />
 
-                        {entry.status === "done" ? (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => downloadFile(entry)}
-                            aria-label={t('download')}
-                          >
-                            <Download className="h-4 w-4" />
-                          </Button>
-                        ) : (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => removeFile(entry.id)}
-                            disabled={entry.status === "converting"}
-                            aria-label={t('remove')}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        )}
+                        <FileActions
+                          done={entry.status === "done"}
+                          onDownload={() => downloadFile(entry)}
+                          onRemove={() => removeFile(entry.id)}
+                          removeDisabled={entry.status === "converting"}
+                        />
                       </div>
 
                       {showQuality && (
