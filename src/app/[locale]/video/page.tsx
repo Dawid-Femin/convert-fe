@@ -157,6 +157,11 @@ export default function VideoPage() {
   const [globalFormat, setGlobalFormat] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  // Guards against duplicate work when a poll tick or a download outlives the
+  // 1.5 s interval: without them every tick re-downloaded a completed job,
+  // e.g. 48 downloads of one file on a 400 KB/s connection.
+  const pollInFlightRef = useRef(false);
+  const downloadingRef = useRef(new Set<string>());
 
   const { data: formats } = useQuery({
     queryKey: ["videoFormats"],
@@ -179,24 +184,42 @@ export default function VideoPage() {
     }
 
     pollRef.current = setInterval(async () => {
-      for (const entry of activeJobs) {
-        if (!entry.jobId) continue;
-        try {
-          const status = await getVideoJobStatus(entry.jobId);
-          if (status.status === "completed") {
-            const blob = await downloadVideoJob(entry.jobId);
-            updateFile(entry.id, { status: "completed", progress: 100, result: blob });
-          } else if (status.status === "failed") {
-            updateFile(entry.id, { status: "failed", error: status.error });
-          } else {
-            updateFile(entry.id, {
-              status: status.status === "active" ? "active" : "pending",
-              progress: status.progress,
-            });
+      // Skip this tick while the previous one is still waiting for responses
+      if (pollInFlightRef.current) return;
+      pollInFlightRef.current = true;
+      try {
+        for (const entry of activeJobs) {
+          const jobId = entry.jobId;
+          if (!jobId) continue;
+          try {
+            const status = await getVideoJobStatus(jobId);
+            if (status.status === "completed") {
+              // Download in the background so other jobs keep updating; a job
+              // already being downloaded is not requested again
+              if (downloadingRef.current.has(jobId)) continue;
+              downloadingRef.current.add(jobId);
+              downloadVideoJob(jobId)
+                .then((blob) =>
+                  updateFile(entry.id, { status: "completed", progress: 100, result: blob }),
+                )
+                .catch(() => {
+                  // keep polling; the next tick retries the download
+                })
+                .finally(() => downloadingRef.current.delete(jobId));
+            } else if (status.status === "failed") {
+              updateFile(entry.id, { status: "failed", error: status.error });
+            } else {
+              updateFile(entry.id, {
+                status: status.status === "active" ? "active" : "pending",
+                progress: status.progress,
+              });
+            }
+          } catch {
+            // keep polling
           }
-        } catch {
-          // keep polling
         }
+      } finally {
+        pollInFlightRef.current = false;
       }
     }, POLL_INTERVAL);
 
