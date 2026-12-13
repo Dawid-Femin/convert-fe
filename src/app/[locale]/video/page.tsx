@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import { ConversionWarnings, getVideoWarnings } from "@/components/conversion-wa
 import { baseName, downloadBlob, downloadZip } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
 import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
+import { useJobPolling } from "@/hooks/use-job-polling";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -78,7 +79,6 @@ function targetFormatPatch(targetFormat: string): { targetFormat: string; qualit
 }
 
 const AUDIO_EXTRACT_FORMATS = ["mp3", "wav", "flac", "aac", "ogg"];
-const POLL_INTERVAL = 1500;
 
 const ORIGINAL_RESOLUTION = "original";
 
@@ -155,12 +155,6 @@ export default function VideoPage() {
   }));
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState("");
-  const pollRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
-  // Guards against duplicate work when a poll tick or a download outlives the
-  // 1.5 s interval: without them every tick re-downloaded a completed job,
-  // e.g. 48 downloads of one file on a 400 KB/s connection.
-  const pollInFlightRef = useRef(false);
-  const downloadingRef = useRef(new Set<string>());
 
   const { data: formats } = useQuery({
     queryKey: ["videoFormats"],
@@ -171,59 +165,12 @@ export default function VideoPage() {
     setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   }, []);
 
-  // Poll active jobs
-  useEffect(() => {
-    const activeJobs = files.filter(
-      (f) => f.jobId && (f.status === "pending" || f.status === "active"),
-    );
-
-    if (!activeJobs.length) {
-      if (pollRef.current) clearInterval(pollRef.current);
-      return;
-    }
-
-    pollRef.current = setInterval(async () => {
-      // Skip this tick while the previous one is still waiting for responses
-      if (pollInFlightRef.current) return;
-      pollInFlightRef.current = true;
-      try {
-        for (const entry of activeJobs) {
-          const jobId = entry.jobId;
-          if (!jobId) continue;
-          try {
-            const status = await getVideoJobStatus(jobId);
-            if (status.status === "completed") {
-              // Download in the background so other jobs keep updating; a job
-              // already being downloaded is not requested again
-              if (downloadingRef.current.has(jobId)) continue;
-              downloadingRef.current.add(jobId);
-              downloadVideoJob(jobId)
-                .then((blob) =>
-                  updateFile(entry.id, { status: "completed", progress: 100, result: blob }),
-                )
-                .catch(() => {
-                  // keep polling; the next tick retries the download
-                })
-                .finally(() => downloadingRef.current.delete(jobId));
-            } else if (status.status === "failed") {
-              updateFile(entry.id, { status: "failed", error: status.error });
-            } else {
-              updateFile(entry.id, {
-                status: status.status === "active" ? "active" : "pending",
-                progress: status.progress,
-              });
-            }
-          } catch {
-            // keep polling
-          }
-        }
-      } finally {
-        pollInFlightRef.current = false;
-      }
-    }, POLL_INTERVAL);
-
-    return () => clearInterval(pollRef.current);
-  }, [files, updateFile]);
+  useJobPolling({
+    files,
+    getStatus: getVideoJobStatus,
+    download: downloadVideoJob,
+    updateFile,
+  });
 
   const addFiles = useCallback(
     (incoming: FileList | File[]) => {
