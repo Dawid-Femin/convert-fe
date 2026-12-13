@@ -81,6 +81,7 @@ export interface VideoJobStatus {
   jobId: string;
   status: "pending" | "active" | "completed" | "failed";
   progress: number;
+  errorCode?: "unreadable_input" | "conversion_failed";
   error?: string;
 }
 
@@ -132,6 +133,7 @@ export interface AudioJobStatus {
   jobId: string;
   status: "pending" | "active" | "completed" | "failed";
   progress: number;
+  errorCode?: "unreadable_input" | "conversion_failed";
   error?: string;
 }
 
