@@ -16,6 +16,7 @@ import { baseName, downloadBlob, downloadZip } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
 import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
 import { useJobPolling } from "@/hooks/use-job-polling";
+import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -153,17 +154,14 @@ export default function VideoPage() {
     value: r.value || ORIGINAL_RESOLUTION,
     label: r.value ? r.label : tResolutions('original'),
   }));
-  const [files, setFiles] = useState<FileEntry[]>([]);
+  const { files, setFiles, addFiles: addEntries, updateFile, removeFile, clearFiles } =
+    useFileList<FileEntry>();
   const [globalFormat, setGlobalFormat] = useState("");
 
   const { data: formats } = useQuery({
     queryKey: ["videoFormats"],
     queryFn: getVideoFormats,
   });
-
-  const updateFile = useCallback((id: string, patch: Partial<FileEntry>) => {
-    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-  }, []);
 
   useJobPolling({
     files,
@@ -200,7 +198,7 @@ export default function VideoPage() {
           progress: 0,
         });
       }
-      setFiles((prev) => [...prev, ...entries]);
+      addEntries(entries);
 
       for (const entry of entries) {
         getVideoInfo(entry.file)
@@ -210,17 +208,13 @@ export default function VideoPage() {
           .catch(() => {});
       }
     },
-    [globalFormat, updateFile, t],
+    [globalFormat, updateFile, t, addEntries],
   );
 
-  const removeFile = useCallback((id: string) => {
-    setFiles((prev) => prev.filter((f) => f.id !== id));
-  }, []);
-
   const clearAll = useCallback(() => {
-    setFiles([]);
+    clearFiles();
     setGlobalFormat("");
-  }, []);
+  }, [clearFiles]);
 
   const convertAll = useCallback(async () => {
     const toConvert = files.filter((f) => f.status === "ready" && f.targetFormat);

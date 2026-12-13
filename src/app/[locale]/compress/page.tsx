@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { compressImage } from "@/lib/api";
 import { downloadBlob, downloadZip, formatSize } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
 import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
+import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -51,13 +52,14 @@ const MIME_TO_FORMAT: Record<string, string> = {
   "image/tiff": "tiff",
 };
 
+function revokePreview(entry: { preview: string }) {
+  URL.revokeObjectURL(entry.preview);
+}
+
 export default function CompressPage() {
   const t = useTranslations('CompressPage');
-  const [files, setFiles] = useState<FileEntry[]>([]);
-
-  const updateFile = useCallback((id: string, patch: Partial<FileEntry>) => {
-    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-  }, []);
+  const { files, addFiles: addEntries, updateFile, removeFile, clearFiles } =
+    useFileList<FileEntry>(revokePreview);
 
   const addFiles = useCallback((incoming: FileList | File[]) => {
     const entries: FileEntry[] = [];
@@ -81,21 +83,12 @@ export default function CompressPage() {
         status: "ready",
       });
     }
-    setFiles((prev) => [...prev, ...entries]);
-  }, [t]);
-
-  const removeFile = useCallback((id: string) => {
-    setFiles((prev) => {
-      const entry = prev.find((f) => f.id === id);
-      if (entry) URL.revokeObjectURL(entry.preview);
-      return prev.filter((f) => f.id !== id);
-    });
-  }, []);
+    addEntries(entries);
+  }, [t, addEntries]);
 
   const clearAll = useCallback(() => {
-    files.forEach((f) => URL.revokeObjectURL(f.preview));
-    setFiles([]);
-  }, [files]);
+    clearFiles();
+  }, [clearFiles]);
 
   const compressAllMutation = useMutation({
     mutationFn: async () => {

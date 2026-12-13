@@ -15,6 +15,7 @@ import { baseName, downloadBlob, downloadZip } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
 import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
 import { useJobPolling } from "@/hooks/use-job-polling";
+import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -76,17 +77,14 @@ const AUDIO_MIME_TO_FORMAT: Record<string, string> = {
 
 export default function AudioPage() {
   const t = useTranslations('AudioPage');
-  const [files, setFiles] = useState<FileEntry[]>([]);
+  const { files, setFiles, addFiles: addEntries, updateFile, removeFile, clearFiles } =
+    useFileList<FileEntry>();
   const [globalFormat, setGlobalFormat] = useState("");
 
   const { data: formats } = useQuery({
     queryKey: ["audioFormats"],
     queryFn: getAudioFormats,
   });
-
-  const updateFile = useCallback((id: string, patch: Partial<FileEntry>) => {
-    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-  }, []);
 
   useJobPolling({
     files,
@@ -118,19 +116,15 @@ export default function AudioPage() {
           progress: 0,
         });
       }
-      setFiles((prev) => [...prev, ...entries]);
+      addEntries(entries);
     },
-    [globalFormat, t],
+    [globalFormat, t, addEntries],
   );
 
-  const removeFile = useCallback((id: string) => {
-    setFiles((prev) => prev.filter((f) => f.id !== id));
-  }, []);
-
   const clearAll = useCallback(() => {
-    setFiles([]);
+    clearFiles();
     setGlobalFormat("");
-  }, []);
+  }, [clearFiles]);
 
   const convertAll = useCallback(async () => {
     const toConvert = files.filter((f) => f.status === "ready" && f.targetFormat);

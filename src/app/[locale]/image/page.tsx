@@ -10,6 +10,7 @@ import { getImageWarnings, getImageInfos, ConversionWarnings } from "@/component
 import { baseName, downloadBlob, downloadZip } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
 import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
+import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -65,19 +66,20 @@ const MIME_TO_FORMAT: Record<string, string> = {
   "image/svg+xml": "svg",
 };
 
+function revokePreview(entry: { preview: string }) {
+  URL.revokeObjectURL(entry.preview);
+}
+
 export default function Home() {
   const t = useTranslations('ImagePage');
-  const [files, setFiles] = useState<FileEntry[]>([]);
+  const { files, setFiles, addFiles: addEntries, updateFile, removeFile, clearFiles } =
+    useFileList<FileEntry>(revokePreview);
   const [globalFormat, setGlobalFormat] = useState<string>("");
 
   const { data: formats } = useQuery({
     queryKey: ["formats"],
     queryFn: getFormats,
   });
-
-  const updateFile = useCallback((id: string, patch: Partial<FileEntry>) => {
-    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-  }, []);
 
   const addFiles = useCallback(
     (incoming: FileList | File[]) => {
@@ -98,7 +100,7 @@ export default function Home() {
           status: "ready",
         });
       }
-      setFiles((prev) => [...prev, ...entries]);
+      addEntries(entries);
 
       for (const entry of entries) {
         getImageMetadata(entry.file)
@@ -112,22 +114,13 @@ export default function Home() {
           .catch(() => {});
       }
     },
-    [globalFormat, updateFile, t],
+    [globalFormat, updateFile, t, addEntries],
   );
 
-  const removeFile = useCallback((id: string) => {
-    setFiles((prev) => {
-      const entry = prev.find((f) => f.id === id);
-      if (entry) URL.revokeObjectURL(entry.preview);
-      return prev.filter((f) => f.id !== id);
-    });
-  }, []);
-
   const clearAll = useCallback(() => {
-    files.forEach((f) => URL.revokeObjectURL(f.preview));
-    setFiles([]);
+    clearFiles();
     setGlobalFormat("");
-  }, [files]);
+  }, [clearFiles]);
 
   const convertAllMutation = useMutation({
     mutationFn: async () => {
