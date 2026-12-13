@@ -1,0 +1,6 @@
+# Generated or vendored files
+.next
+node_modules
+pnpm-lock.yaml
+next-env.d.ts
+public
