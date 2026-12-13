@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.idea
+.vscode
+.kiro
+*.tsbuildinfo
+# Local settings must not end up in the image; NEXT_PUBLIC_API_URL is a build arg
+.env*
