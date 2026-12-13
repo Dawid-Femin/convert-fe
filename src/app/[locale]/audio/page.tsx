@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
-import { Upload, Download, Loader2, X, Trash2, Music } from "lucide-react";
+import { Download, Loader2, X, Trash2, Music } from "lucide-react";
 import {
   getAudioFormats,
   submitAudioConversion,
@@ -12,6 +12,7 @@ import {
   downloadAudioJob,
 } from "@/lib/api";
 import { baseName, downloadBlob, downloadZip, formatSize } from "@/lib/files";
+import { DropZone } from "@/components/converter/drop-zone";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -68,7 +69,6 @@ export default function AudioPage() {
   const tCommon = useTranslations('Common');
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState("");
-  const [dragOver, setDragOver] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   // Guards against duplicate work when a poll tick or a download outlives the
   // 1.5 s interval: without them every tick re-downloaded a completed job,
@@ -214,15 +214,6 @@ export default function AudioPage() {
     );
   };
 
-  const onDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setDragOver(false);
-      if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
-    },
-    [addFiles],
-  );
-
   const readyCount = files.filter((f) => f.targetFormat && f.status === "ready").length;
   const doneCount = files.filter((f) => f.status === "completed").length;
   const isProcessing = files.some(
@@ -246,43 +237,12 @@ export default function AudioPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div
-            role="button"
-            tabIndex={0}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={onDrop}
-            onClick={() => document.getElementById("audio-input")?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ")
-                document.getElementById("audio-input")?.click();
-            }}
-            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-              dragOver
-                ? "border-primary bg-primary/5"
-                : "border-muted-foreground/25 hover:border-primary/50"
-            }`}
-          >
-            <div className="flex flex-col items-center gap-2 text-muted-foreground">
-              <Upload className="h-8 w-8" />
-              <p>{t('dropZone')}</p>
-              <p className="text-xs">{t('formats')}</p>
-            </div>
-            <input
-              id="audio-input"
-              type="file"
-              accept="audio/*"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.length) addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </div>
+          <DropZone
+            accept="audio/*"
+            onFiles={addFiles}
+            title={t('dropZone')}
+            hint={t('formats')}
+          />
 
           {files.length > 0 && (
             <>

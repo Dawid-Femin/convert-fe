@@ -4,10 +4,11 @@ import { useCallback, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
-import { Upload, Download, Loader2, X, Trash2 } from "lucide-react";
+import { Download, Loader2, X, Trash2 } from "lucide-react";
 import { getFormats, convertImage, getImageMetadata } from "@/lib/api";
 import { getImageWarnings, getImageInfos, ConversionWarnings } from "@/components/conversion-warnings";
 import { baseName, downloadBlob, downloadZip, formatSize } from "@/lib/files";
+import { DropZone } from "@/components/converter/drop-zone";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -61,7 +62,6 @@ export default function Home() {
   const tCommon = useTranslations('Common');
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [globalFormat, setGlobalFormat] = useState<string>("");
-  const [dragOver, setDragOver] = useState(false);
 
   const { data: formats } = useQuery({
     queryKey: ["formats"],
@@ -167,15 +167,6 @@ export default function Home() {
     );
   };
 
-  const onDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setDragOver(false);
-      if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
-    },
-    [addFiles],
-  );
-
   const readyCount = files.filter((f) => f.targetFormat && f.status !== "done").length;
   const doneCount = files.filter((f) => f.status === "done").length;
   const isConverting = convertAllMutation.isPending;
@@ -198,43 +189,12 @@ export default function Home() {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Drop zone */}
-          <div
-            role="button"
-            tabIndex={0}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={onDrop}
-            onClick={() => document.getElementById("file-input")?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ")
-                document.getElementById("file-input")?.click();
-            }}
-            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-              dragOver
-                ? "border-primary bg-primary/5"
-                : "border-muted-foreground/25 hover:border-primary/50"
-            }`}
-          >
-            <div className="flex flex-col items-center gap-2 text-muted-foreground">
-              <Upload className="h-8 w-8" />
-              <p>{t('dropZone')}</p>
-              <p className="text-xs">{t('formats')}</p>
-            </div>
-            <input
-              id="file-input"
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.length) addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </div>
+          <DropZone
+            accept="image/*"
+            onFiles={addFiles}
+            title={t('dropZone')}
+            hint={t('formats')}
+          />
 
           {/* File list */}
           {files.length > 0 && (
