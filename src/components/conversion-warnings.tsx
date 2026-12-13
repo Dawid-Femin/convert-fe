@@ -72,13 +72,19 @@ export function ConversionWarnings({
   return (
     <div className="flex flex-col gap-1 pl-13">
       {warnings.map((w) => (
-        <p key={w.key} className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+        <p
+          key={w.key}
+          className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5"
+        >
           <AlertTriangle className="h-3 w-3 shrink-0" />
           {t(w.key, w.values)}
         </p>
       ))}
       {infos?.map((i) => (
-        <p key={i.key} className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+        <p
+          key={i.key}
+          className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1.5"
+        >
           <Info className="h-3 w-3 shrink-0" />
           {t(i.key, i.values)}
         </p>

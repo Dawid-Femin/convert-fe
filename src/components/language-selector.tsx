@@ -1,21 +1,21 @@
 "use client";
 
-import { useTransition } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
-import { Globe } from 'lucide-react';
+import { useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Globe } from "lucide-react";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { localeNames, type Locale } from '@/i18n/config';
-import { routing } from '@/i18n/routing';
-import { usePathname, useRouter } from '@/i18n/navigation';
+} from "@/components/ui/select";
+import { localeNames, type Locale } from "@/i18n/config";
+import { routing } from "@/i18n/routing";
+import { usePathname, useRouter } from "@/i18n/navigation";
 
 export function LanguageSelector() {
-  const t = useTranslations('Navigation');
+  const t = useTranslations("Navigation");
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -39,10 +39,7 @@ export function LanguageSelector() {
       onValueChange={handleLanguageChange}
       disabled={isPending}
     >
-      <SelectTrigger 
-        className="w-[130px] h-9" 
-        aria-label={t('changeLanguage')}
-      >
+      <SelectTrigger className="w-[130px] h-9" aria-label={t("changeLanguage")}>
         <div className="flex items-center gap-2">
           <Globe className="h-4 w-4" />
           <SelectValue />

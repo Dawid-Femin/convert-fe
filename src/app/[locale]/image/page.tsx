@@ -2,24 +2,27 @@
 
 import { useCallback, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useTranslations } from 'next-intl';
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Download, Loader2, Trash2 } from "lucide-react";
 import { getFormats, convertImage, getImageMetadata } from "@/lib/api";
-import { getImageWarnings, getImageInfos, ConversionWarnings } from "@/components/conversion-warnings";
+import {
+  getImageWarnings,
+  getImageInfos,
+  ConversionWarnings,
+} from "@/components/conversion-warnings";
 import { baseName, downloadBlob, downloadZip } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
-import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
+import {
+  FileActions,
+  FileStatus,
+  SizeChange,
+  type FileRowState,
+} from "@/components/converter/file-row";
 import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -71,9 +74,15 @@ function revokePreview(entry: { preview: string }) {
 }
 
 export default function Home() {
-  const t = useTranslations('ImagePage');
-  const { files, setFiles, addFiles: addEntries, updateFile, removeFile, clearFiles } =
-    useFileList<FileEntry>(revokePreview);
+  const t = useTranslations("ImagePage");
+  const {
+    files,
+    setFiles,
+    addFiles: addEntries,
+    updateFile,
+    removeFile,
+    clearFiles,
+  } = useFileList<FileEntry>(revokePreview);
   const [globalFormat, setGlobalFormat] = useState<string>("");
 
   const { data: formats } = useQuery({
@@ -86,7 +95,7 @@ export default function Home() {
       const entries: FileEntry[] = [];
       for (const file of Array.from(incoming)) {
         if (file.size > MAX_FILE_SIZE) {
-          toast.error(t('exceedsLimit', { filename: file.name }));
+          toast.error(t("exceedsLimit", { filename: file.name }));
           continue;
         }
         const sourceFormat = MIME_TO_FORMAT[file.type] ?? "";
@@ -124,11 +133,9 @@ export default function Home() {
 
   const convertAllMutation = useMutation({
     mutationFn: async () => {
-      const toConvert = files.filter(
-        (f) => f.status !== "done" && f.targetFormat,
-      );
+      const toConvert = files.filter((f) => f.status !== "done" && f.targetFormat);
       if (!toConvert.length) {
-        toast.error(t('noFilesReady'));
+        toast.error(t("noFilesReady"));
         return;
       }
 
@@ -150,7 +157,7 @@ export default function Home() {
         }),
       );
     },
-    onSuccess: () => toast.success(t('conversionComplete')),
+    onSuccess: () => toast.success(t("conversionComplete")),
   });
 
   const downloadFile = (entry: FileEntry) => {
@@ -162,7 +169,10 @@ export default function Home() {
     const done = files.filter((f) => f.status === "done" && f.result);
     if (!done.length) return;
     await downloadZip(
-      done.map((entry) => ({ name: `${baseName(entry.file.name)}.${entry.targetFormat}`, blob: entry.result! })),
+      done.map((entry) => ({
+        name: `${baseName(entry.file.name)}.${entry.targetFormat}`,
+        blob: entry.result!,
+      })),
       "converted-images.zip",
     );
   };
@@ -174,27 +184,18 @@ export default function Home() {
   return (
     <main className="flex-1 flex flex-col items-center p-4 gap-6 max-w-4xl mx-auto w-full">
       <section className="w-full rounded-lg border bg-gradient-to-br from-muted/50 to-muted px-6 py-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t('subtitle')}
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
       </section>
 
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>{t('cardTitle')}</CardTitle>
-          <CardDescription>
-            {t('cardDescription')}
-          </CardDescription>
+          <CardTitle>{t("cardTitle")}</CardTitle>
+          <CardDescription>{t("cardDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Drop zone */}
-          <DropZone
-            accept="image/*"
-            onFiles={addFiles}
-            title={t('dropZone')}
-            hint={t('formats')}
-          />
+          <DropZone accept="image/*" onFiles={addFiles} title={t("dropZone")} hint={t("formats")} />
 
           {/* File list */}
           {files.length > 0 && (
@@ -220,7 +221,7 @@ export default function Home() {
                   }}
                 >
                   <SelectTrigger className="w-40">
-                    <SelectValue placeholder={t('convertAllTo')} />
+                    <SelectValue placeholder={t("convertAllTo")} />
                   </SelectTrigger>
                   <SelectContent>
                     {formats?.output.map((f) => (
@@ -235,10 +236,8 @@ export default function Home() {
                   onClick={() => convertAllMutation.mutate()}
                   disabled={isConverting || readyCount === 0}
                 >
-                  {isConverting && (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  )}
-                  {isConverting ? t('converting') : t('convertCount', { count: readyCount })}
+                  {isConverting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                  {isConverting ? t("converting") : t("convertCount", { count: readyCount })}
                 </Button>
 
                 <div className="flex-1" />
@@ -246,13 +245,13 @@ export default function Home() {
                 {doneCount > 0 && (
                   <Button variant="outline" onClick={downloadAll}>
                     <Download className="h-4 w-4 mr-2" />
-                    {t('downloadAll', { count: doneCount })}
+                    {t("downloadAll", { count: doneCount })}
                   </Button>
                 )}
 
                 <Button variant="ghost" onClick={clearAll} disabled={isConverting}>
                   <Trash2 className="h-4 w-4 mr-2" />
-                  {t('clear')}
+                  {t("clear")}
                 </Button>
               </div>
 
@@ -260,14 +259,10 @@ export default function Home() {
               <div className="space-y-2">
                 {files.map((entry) => {
                   const showQuality =
-                    QUALITY_FORMATS.includes(entry.targetFormat) &&
-                    entry.status !== "done";
+                    QUALITY_FORMATS.includes(entry.targetFormat) && entry.status !== "done";
 
                   return (
-                    <div
-                      key={entry.id}
-                      className="rounded-lg border p-3 space-y-2"
-                    >
+                    <div key={entry.id} className="rounded-lg border p-3 space-y-2">
                       <div className="flex items-center gap-3">
                         <img
                           src={entry.preview}
@@ -276,9 +271,7 @@ export default function Home() {
                         />
 
                         <div className="min-w-0 flex-1">
-                          <span className="text-sm truncate block">
-                            {entry.file.name}
-                          </span>
+                          <span className="text-sm truncate block">{entry.file.name}</span>
                           {entry.width && entry.height && (
                             <span className="text-xs text-muted-foreground">
                               {entry.width}×{entry.height}
@@ -294,13 +287,10 @@ export default function Home() {
                               targetFormat: v ?? "",
                             })
                           }
-                          disabled={
-                            entry.status === "converting" ||
-                            entry.status === "done"
-                          }
+                          disabled={entry.status === "converting" || entry.status === "done"}
                         >
                           <SelectTrigger className="w-28 shrink-0">
-                            <SelectValue placeholder={t('format')} />
+                            <SelectValue placeholder={t("format")} />
                           </SelectTrigger>
                           <SelectContent>
                             {formats?.output
@@ -318,10 +308,7 @@ export default function Home() {
                           result={entry.status === "done" ? entry.result?.size : undefined}
                         />
 
-                        <FileStatus
-                          state={FILE_ROW_STATE[entry.status]}
-                          className="w-20"
-                        />
+                        <FileStatus state={FILE_ROW_STATE[entry.status]} className="w-20" />
 
                         <FileActions
                           done={entry.status === "done"}
@@ -334,7 +321,7 @@ export default function Home() {
                       {showQuality && (
                         <div className="flex items-center gap-3 pl-13">
                           <span className="text-xs text-muted-foreground w-20 shrink-0">
-                            {t('quality', { quality: entry.quality })}
+                            {t("quality", { quality: entry.quality })}
                           </span>
                           <Slider
                             min={1}

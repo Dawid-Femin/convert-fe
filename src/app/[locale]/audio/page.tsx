@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from 'next-intl';
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Download, Loader2, Trash2, Music } from "lucide-react";
 import {
@@ -13,17 +13,16 @@ import {
 } from "@/lib/api";
 import { baseName, downloadBlob, downloadZip } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
-import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
+import {
+  FileActions,
+  FileStatus,
+  SizeChange,
+  type FileRowState,
+} from "@/components/converter/file-row";
 import { useJobPolling } from "@/hooks/use-job-polling";
 import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -83,9 +82,15 @@ const AUDIO_MIME_TO_FORMAT: Record<string, string> = {
 };
 
 export default function AudioPage() {
-  const t = useTranslations('AudioPage');
-  const { files, setFiles, addFiles: addEntries, updateFile, removeFile, clearFiles } =
-    useFileList<FileEntry>();
+  const t = useTranslations("AudioPage");
+  const {
+    files,
+    setFiles,
+    addFiles: addEntries,
+    updateFile,
+    removeFile,
+    clearFiles,
+  } = useFileList<FileEntry>();
   const [globalFormat, setGlobalFormat] = useState("");
 
   const { data: formats } = useQuery({
@@ -105,12 +110,12 @@ export default function AudioPage() {
       const entries: FileEntry[] = [];
       for (const file of Array.from(incoming)) {
         if (file.size > MAX_FILE_SIZE) {
-          toast.error(t('exceedsLimit', { filename: file.name }));
+          toast.error(t("exceedsLimit", { filename: file.name }));
           continue;
         }
         const sourceFormat = AUDIO_MIME_TO_FORMAT[file.type] ?? "";
         if (!sourceFormat) {
-          toast.error(t('unsupportedFormat', { filename: file.name }));
+          toast.error(t("unsupportedFormat", { filename: file.name }));
           continue;
         }
         entries.push({
@@ -136,24 +141,18 @@ export default function AudioPage() {
   const convertAll = useCallback(async () => {
     const toConvert = files.filter((f) => f.status === "ready" && f.targetFormat);
     if (!toConvert.length) {
-      toast.error(t('noFilesReady'));
+      toast.error(t("noFilesReady"));
       return;
     }
 
     for (const entry of toConvert) {
       updateFile(entry.id, { status: "uploading" });
       try {
-        const bitrate = BITRATE_FORMATS.includes(entry.targetFormat)
-          ? entry.bitrate
-          : undefined;
-        const { jobId } = await submitAudioConversion(
-          entry.file,
-          entry.targetFormat,
-          bitrate,
-        );
+        const bitrate = BITRATE_FORMATS.includes(entry.targetFormat) ? entry.bitrate : undefined;
+        const { jobId } = await submitAudioConversion(entry.file, entry.targetFormat, bitrate);
         updateFile(entry.id, { status: "pending", jobId });
       } catch {
-        updateFile(entry.id, { status: "failed", error: t('uploadFailed') });
+        updateFile(entry.id, { status: "failed", error: t("uploadFailed") });
       }
     }
   }, [files, updateFile, t]);
@@ -167,7 +166,10 @@ export default function AudioPage() {
     const done = files.filter((f) => f.status === "completed" && f.result);
     if (!done.length) return;
     await downloadZip(
-      done.map((entry) => ({ name: `${baseName(entry.file.name)}.${entry.targetFormat}`, blob: entry.result! })),
+      done.map((entry) => ({
+        name: `${baseName(entry.file.name)}.${entry.targetFormat}`,
+        blob: entry.result!,
+      })),
       "converted-audio.zip",
     );
   };
@@ -181,26 +183,17 @@ export default function AudioPage() {
   return (
     <main className="flex-1 flex flex-col items-center p-4 gap-6 max-w-4xl mx-auto w-full">
       <section className="w-full rounded-lg border bg-gradient-to-br from-muted/50 to-muted px-6 py-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t('subtitle')}
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
       </section>
 
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>{t('cardTitle')}</CardTitle>
-          <CardDescription>
-            {t('cardDescription')}
-          </CardDescription>
+          <CardTitle>{t("cardTitle")}</CardTitle>
+          <CardDescription>{t("cardDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <DropZone
-            accept="audio/*"
-            onFiles={addFiles}
-            title={t('dropZone')}
-            hint={t('formats')}
-          />
+          <DropZone accept="audio/*" onFiles={addFiles} title={t("dropZone")} hint={t("formats")} />
 
           {files.length > 0 && (
             <>
@@ -224,7 +217,7 @@ export default function AudioPage() {
                   }}
                 >
                   <SelectTrigger className="w-40">
-                    <SelectValue placeholder={t('convertAllTo')} />
+                    <SelectValue placeholder={t("convertAllTo")} />
                   </SelectTrigger>
                   <SelectContent>
                     {formats?.output.map((f) => (
@@ -235,12 +228,9 @@ export default function AudioPage() {
                   </SelectContent>
                 </Select>
 
-                <Button
-                  onClick={convertAll}
-                  disabled={isProcessing || readyCount === 0}
-                >
+                <Button onClick={convertAll} disabled={isProcessing || readyCount === 0}>
                   {isProcessing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  {isProcessing ? t('processing') : t('convertCount', { count: readyCount })}
+                  {isProcessing ? t("processing") : t("convertCount", { count: readyCount })}
                 </Button>
 
                 <div className="flex-1" />
@@ -248,21 +238,20 @@ export default function AudioPage() {
                 {doneCount > 0 && (
                   <Button variant="outline" onClick={downloadAll}>
                     <Download className="h-4 w-4 mr-2" />
-                    {t('downloadAll', { count: doneCount })}
+                    {t("downloadAll", { count: doneCount })}
                   </Button>
                 )}
 
                 <Button variant="ghost" onClick={clearAll} disabled={isProcessing}>
                   <Trash2 className="h-4 w-4 mr-2" />
-                  {t('clear')}
+                  {t("clear")}
                 </Button>
               </div>
 
               <div className="space-y-2">
                 {files.map((entry) => {
                   const showBitrate =
-                    BITRATE_FORMATS.includes(entry.targetFormat) &&
-                    entry.status === "ready";
+                    BITRATE_FORMATS.includes(entry.targetFormat) && entry.status === "ready";
 
                   return (
                     <div key={entry.id} className="rounded-lg border p-3 space-y-2">
@@ -270,9 +259,7 @@ export default function AudioPage() {
                         <Music className="h-10 w-10 text-muted-foreground shrink-0" />
 
                         <div className="min-w-0 flex-1">
-                          <span className="text-sm truncate block">
-                            {entry.file.name}
-                          </span>
+                          <span className="text-sm truncate block">{entry.file.name}</span>
                           <span className="text-xs text-muted-foreground">
                             {entry.sourceFormat.toUpperCase()}
                           </span>
@@ -280,13 +267,11 @@ export default function AudioPage() {
 
                         <Select
                           value={entry.targetFormat || null}
-                          onValueChange={(v) =>
-                            updateFile(entry.id, { targetFormat: v ?? "" })
-                          }
+                          onValueChange={(v) => updateFile(entry.id, { targetFormat: v ?? "" })}
                           disabled={entry.status !== "ready"}
                         >
                           <SelectTrigger className="w-28 shrink-0">
-                            <SelectValue placeholder={t('format')} />
+                            <SelectValue placeholder={t("format")} />
                           </SelectTrigger>
                           <SelectContent>
                             {formats?.output
@@ -331,7 +316,7 @@ export default function AudioPage() {
                       {showBitrate && (
                         <div className="flex items-center gap-3 pl-13">
                           <span className="text-xs text-muted-foreground w-24 shrink-0">
-                            {t('bitrate', { bitrate: entry.bitrate })}
+                            {t("bitrate", { bitrate: entry.bitrate })}
                           </span>
                           <Slider
                             min={32}

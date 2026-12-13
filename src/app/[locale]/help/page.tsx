@@ -47,11 +47,7 @@ export async function generateMetadata({
   return { title: t("title"), description: t("subtitle") };
 }
 
-export default function HelpPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default function HelpPage({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale(use(params).locale);
   const t = useTranslations("HelpPage");
 
@@ -98,7 +94,9 @@ export default function HelpPage({
             <tbody>
               {TOOLS.map((tool) => (
                 <tr key={tool.key} className="border-b last:border-0 align-top">
-                  <td className="py-2 pr-4 font-medium whitespace-nowrap">{t(`formats.tools.${tool.key}`)}</td>
+                  <td className="py-2 pr-4 font-medium whitespace-nowrap">
+                    {t(`formats.tools.${tool.key}`)}
+                  </td>
                   <td className="py-2 pr-4">{tool.input}</td>
                   <td className="py-2 pr-4">{tool.output ?? t("formats.sameAsInput")}</td>
                   <td className="py-2 whitespace-nowrap">{tool.maxSize}</td>

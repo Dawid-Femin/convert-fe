@@ -82,7 +82,9 @@ export function useJobPolling({ files, getStatus, download, updateFile }: UseJob
               // Shown in the user's language; the backend's English text is not used
               updateFile(entry.id, {
                 status: "failed",
-                error: t(status.errorCode === "unreadable_input" ? "unreadableInput" : "conversionFailed"),
+                error: t(
+                  status.errorCode === "unreadable_input" ? "unreadableInput" : "conversionFailed",
+                ),
               });
             } else {
               updateFile(entry.id, {

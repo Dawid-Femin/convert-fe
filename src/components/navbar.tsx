@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from 'next-intl';
+import { useTranslations } from "next-intl";
 import { ImageIcon, Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSelector } from "@/components/language-selector";
@@ -13,16 +13,16 @@ import { useLockBodyScroll } from "@/hooks/use-lock-body-scroll";
 import { useMediaQuery } from "@/hooks/use-media-query";
 
 export function Navbar() {
-  const t = useTranslations('Navigation');
+  const t = useTranslations("Navigation");
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   const links = [
-    { href: "/image", label: t('image') },
-    { href: "/video", label: t('video') },
-    { href: "/audio", label: t('audio') },
-    { href: "/compress", label: t('compress') },
-    { href: "/help", label: t('help') },
+    { href: "/image", label: t("image") },
+    { href: "/video", label: t("video") },
+    { href: "/audio", label: t("audio") },
+    { href: "/compress", label: t("compress") },
+    { href: "/help", label: t("help") },
   ];
 
   const isDesktop = useMediaQuery("(min-width: 640px)");
@@ -54,7 +54,7 @@ export function Navbar() {
                     "px-3 py-1.5 text-sm rounded-md transition-colors",
                     pathname === href
                       ? "bg-accent text-accent-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                      : "text-muted-foreground hover:text-foreground hover:bg-accent/50",
                   )}
                 >
                   {label}
@@ -70,7 +70,7 @@ export function Navbar() {
               size="icon"
               className="sm:hidden"
               onClick={() => setOpen(!open)}
-              aria-label={t('toggleMenu')}
+              aria-label={t("toggleMenu")}
               aria-expanded={open}
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
