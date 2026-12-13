@@ -84,6 +84,9 @@ convert-fe/
 │   │       └── help/             # User help page
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui: button, card, label, select, slider, sonner
+│   │   ├── converter/            # Shared by the converter pages
+│   │   │   ├── drop-zone.tsx     # DropZone: drag & drop / click / keyboard file picker
+│   │   │   └── file-row.tsx      # SizeChange, FileStatus, FileActions
 │   │   ├── conversion-warnings.tsx
 │   │   ├── footer.tsx
 │   │   ├── language-selector.tsx
@@ -92,6 +95,8 @@ convert-fe/
 │   │   ├── providers.tsx         # ThemeProvider + QueryClientProvider
 │   │   └── theme-toggle.tsx
 │   ├── hooks/
+│   │   ├── use-file-list.ts      # File list state for converter pages
+│   │   ├── use-job-polling.ts    # Polls video/audio jobs, downloads results
 │   │   ├── use-lock-body-scroll.ts
 │   │   └── use-media-query.ts
 │   ├── i18n/
@@ -103,6 +108,7 @@ convert-fe/
 │   │   └── locales/              # en.json, pl.json
 │   ├── lib/
 │   │   ├── api.ts                # Axios client and API functions
+│   │   ├── files.ts              # formatSize, baseName, downloadBlob, downloadZip
 │   │   └── utils.ts              # cn()
 │   └── proxy.ts                  # next-intl middleware (locale redirects)
 ├── .env.example                  # NEXT_PUBLIC_API_URL
@@ -116,7 +122,8 @@ convert-fe/
 
 All converter pages are client components with the same flow: add files
 (drag & drop or file picker), choose the output format globally or per file,
-adjust options, convert, then download files one by one or as a ZIP.
+adjust options, convert, then download files one by one or as a ZIP. The
+shared parts are described under [Converter building blocks](#converter-building-blocks).
 
 ### Image conversion (`/image`)
 - **Input:** JPEG, PNG, WebP, GIF, TIFF, BMP, AVIF, SVG
@@ -191,9 +198,10 @@ the backend API.
 **Video/audio (asynchronous jobs):**
 1. `POST /video/convert` or `POST /audio/convert` with `FormData`
 2. Backend responds `202 { jobId, status: "pending" }` (`jobId` is a UUID)
-3. The page polls `GET /{video|audio}/jobs/{jobId}` every 1.5 s:
+3. `useJobPolling` polls `GET /{video|audio}/jobs/{jobId}` every 1.5 s:
    `pending` → `active` (with `progress` 0–100) → `completed` / `failed`
 4. On `completed` it downloads `GET /{video|audio}/jobs/{jobId}/download`
+   once, in the background
 
 Converted video/audio files stay on the backend for about 30 minutes.
 
@@ -242,6 +250,31 @@ export const api = axios.create({ baseURL: API_BASE_URL });
 - **`LanguageSelector`** — switches locale with `router.push(pathname, { locale })`
 - **`ThemeToggle`** — toggles light/dark (initial theme follows the system)
 - **`Footer`**, **`Providers`** (next-themes + React Query)
+
+### Converter building blocks
+
+The four converter pages share these; each page keeps its own toolbar and
+per-file options (quality, resolution, trim, bitrate, palette).
+
+- **`useFileList<T>(onRemove?)`** (`src/hooks/use-file-list.ts`) — the file
+  list state: `files`, `addFiles`, `updateFile`, `removeFile`, `clearFiles`.
+  `onRemove` runs for every entry leaving the list; image and compress use it
+  to revoke preview object URLs
+- **`useJobPolling`** (`src/hooks/use-job-polling.ts`) — for video and audio:
+  polls pending/active jobs every 1.5 s, updates status and progress, and
+  downloads each completed result exactly once (a job already downloading is
+  not requested again, and a tick is skipped while the previous one is still
+  waiting)
+- **`DropZone`** (`src/components/converter/drop-zone.tsx`) — takes `accept`,
+  `onFiles`, `title`, `hint`
+- **`SizeChange`, `FileStatus`, `FileActions`**
+  (`src/components/converter/file-row.tsx`) — the right side of a file row.
+  `FileStatus` uses a shared `FileRowState` (`ready`, `uploading`, `working`,
+  `done`, `error`); each page maps its own statuses with a `FILE_ROW_STATE`
+  record
+- **`src/lib/files.ts`** — `formatSize`, `baseName`, `downloadBlob`,
+  `downloadZip` (duplicate names in the archive get a suffix:
+  `photo (2).webp`)
 
 ### `ConversionWarnings`
 `getImageWarnings`, `getImageInfos` and `getVideoWarnings` return
@@ -315,8 +348,6 @@ limits (HTTP 413).
 
 ## Future Development
 
-- Extract the code shared by the four converter pages (file list, drop zone,
-  job polling, ZIP download) into components and hooks
 - Server-sent events or WebSockets instead of polling for job progress
 - Chunked uploads for large files
 - More formats (e.g. HEIC)
