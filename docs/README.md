@@ -292,7 +292,7 @@ Select whose trigger should show a label rather than the raw value, pass
 ## Installation and Setup
 
 ### Requirements
-- Node.js 20+
+- Node.js 22
 - pnpm (the repository uses `pnpm-lock.yaml`)
 - A running `convert-be` backend (with Redis) for conversions
 
