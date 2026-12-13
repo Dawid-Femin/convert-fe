@@ -4,9 +4,9 @@ import { useCallback, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
-import JSZip from "jszip";
 import { Upload, Download, Loader2, X, Trash2 } from "lucide-react";
 import { compressImage } from "@/lib/api";
+import { downloadBlob, downloadZip, formatSize } from "@/lib/files";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -41,12 +41,6 @@ const MIME_TO_FORMAT: Record<string, string> = {
   "image/avif": "avif",
   "image/tiff": "tiff",
 };
-
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 export default function CompressPage() {
   const t = useTranslations('CompressPage');
@@ -128,26 +122,16 @@ export default function CompressPage() {
 
   const downloadFile = (entry: FileEntry) => {
     if (!entry.result) return;
-    const url = URL.createObjectURL(entry.result);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = entry.file.name;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(entry.result, entry.file.name);
   };
 
   const downloadAll = async () => {
     const done = files.filter((f) => f.status === "done" && f.result);
     if (!done.length) return;
-    const zip = new JSZip();
-    done.forEach((entry) => zip.file(entry.file.name, entry.result!));
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "compressed-images.zip";
-    a.click();
-    URL.revokeObjectURL(url);
+    await downloadZip(
+      done.map((entry) => ({ name: entry.file.name, blob: entry.result! })),
+      "compressed-images.zip",
+    );
   };
 
   const onDrop = useCallback(

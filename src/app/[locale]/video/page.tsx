@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
-import JSZip from "jszip";
 import { Upload, Download, Loader2, X, Trash2, Video, Scissors } from "lucide-react";
 import {
   getVideoFormats,
@@ -13,6 +12,7 @@ import {
   downloadVideoJob,
 } from "@/lib/api";
 import { ConversionWarnings, getVideoWarnings } from "@/components/conversion-warnings";
+import { baseName, downloadBlob, downloadZip, formatSize } from "@/lib/files";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -132,16 +132,6 @@ function formatTime(seconds: number): string {
   const s = Math.floor(seconds % 60);
   if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   return `${m}:${String(s).padStart(2, "0")}`;
-}
-
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function baseName(filename: string) {
-  return filename.replace(/\.[^.]+$/, "");
 }
 
 export default function VideoPage() {
@@ -307,28 +297,16 @@ export default function VideoPage() {
 
   const downloadFile = (entry: FileEntry) => {
     if (!entry.result) return;
-    const url = URL.createObjectURL(entry.result);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${baseName(entry.file.name)}.${entry.targetFormat}`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(entry.result, `${baseName(entry.file.name)}.${entry.targetFormat}`);
   };
 
   const downloadAll = async () => {
     const done = files.filter((f) => f.status === "completed" && f.result);
     if (!done.length) return;
-    const zip = new JSZip();
-    done.forEach((entry) =>
-      zip.file(`${baseName(entry.file.name)}.${entry.targetFormat}`, entry.result!),
+    await downloadZip(
+      done.map((entry) => ({ name: `${baseName(entry.file.name)}.${entry.targetFormat}`, blob: entry.result! })),
+      "converted-videos.zip",
     );
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "converted-videos.zip";
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const onDrop = useCallback(

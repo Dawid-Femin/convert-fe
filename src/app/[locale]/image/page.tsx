@@ -4,10 +4,10 @@ import { useCallback, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
-import JSZip from "jszip";
 import { Upload, Download, Loader2, X, Trash2 } from "lucide-react";
 import { getFormats, convertImage, getImageMetadata } from "@/lib/api";
 import { getImageWarnings, getImageInfos, ConversionWarnings } from "@/components/conversion-warnings";
+import { baseName, downloadBlob, downloadZip, formatSize } from "@/lib/files";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -55,16 +55,6 @@ const MIME_TO_FORMAT: Record<string, string> = {
   "image/avif": "avif",
   "image/svg+xml": "svg",
 };
-
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function baseName(filename: string) {
-  return filename.replace(/\.[^.]+$/, "");
-}
 
 export default function Home() {
   const t = useTranslations('ImagePage');
@@ -165,29 +155,16 @@ export default function Home() {
 
   const downloadFile = (entry: FileEntry) => {
     if (!entry.result) return;
-    const url = URL.createObjectURL(entry.result);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${baseName(entry.file.name)}.${entry.targetFormat}`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(entry.result, `${baseName(entry.file.name)}.${entry.targetFormat}`);
   };
 
   const downloadAll = async () => {
     const done = files.filter((f) => f.status === "done" && f.result);
     if (!done.length) return;
-
-    const zip = new JSZip();
-    done.forEach((entry) => {
-      zip.file(`${baseName(entry.file.name)}.${entry.targetFormat}`, entry.result!);
-    });
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "converted-images.zip";
-    a.click();
-    URL.revokeObjectURL(url);
+    await downloadZip(
+      done.map((entry) => ({ name: `${baseName(entry.file.name)}.${entry.targetFormat}`, blob: entry.result! })),
+      "converted-images.zip",
+    );
   };
 
   const onDrop = useCallback(
