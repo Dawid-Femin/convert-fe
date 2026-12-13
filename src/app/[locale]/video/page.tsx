@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from 'next-intl';
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Download, Loader2, Trash2, Video, Scissors } from "lucide-react";
 import {
@@ -14,17 +14,16 @@ import {
 import { ConversionWarnings, getVideoWarnings } from "@/components/conversion-warnings";
 import { baseName, downloadBlob, downloadZip } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
-import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
+import {
+  FileActions,
+  FileStatus,
+  SizeChange,
+  type FileRowState,
+} from "@/components/converter/file-row";
 import { useJobPolling } from "@/hooks/use-job-polling";
 import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -151,15 +150,21 @@ function formatTime(seconds: number): string {
 }
 
 export default function VideoPage() {
-  const t = useTranslations('VideoPage');
-  const tResolutions = useTranslations('Resolutions');
+  const t = useTranslations("VideoPage");
+  const tResolutions = useTranslations("Resolutions");
   // value -> label, also passed to <Select items> so the trigger shows the label
   const resolutionItems = RESOLUTIONS.map((r) => ({
     value: r.value || ORIGINAL_RESOLUTION,
-    label: r.value ? r.label : tResolutions('original'),
+    label: r.value ? r.label : tResolutions("original"),
   }));
-  const { files, setFiles, addFiles: addEntries, updateFile, removeFile, clearFiles } =
-    useFileList<FileEntry>();
+  const {
+    files,
+    setFiles,
+    addFiles: addEntries,
+    updateFile,
+    removeFile,
+    clearFiles,
+  } = useFileList<FileEntry>();
   const [globalFormat, setGlobalFormat] = useState("");
 
   const { data: formats } = useQuery({
@@ -179,12 +184,12 @@ export default function VideoPage() {
       const entries: FileEntry[] = [];
       for (const file of Array.from(incoming)) {
         if (file.size > MAX_FILE_SIZE) {
-          toast.error(t('exceedsLimit', { filename: file.name }));
+          toast.error(t("exceedsLimit", { filename: file.name }));
           continue;
         }
         const sourceFormat = VIDEO_MIME_TO_FORMAT[file.type] ?? "";
         if (!sourceFormat) {
-          toast.error(t('unsupportedFormat', { filename: file.name }));
+          toast.error(t("unsupportedFormat", { filename: file.name }));
           continue;
         }
         entries.push({
@@ -223,16 +228,14 @@ export default function VideoPage() {
   const convertAll = useCallback(async () => {
     const toConvert = files.filter((f) => f.status === "ready" && f.targetFormat);
     if (!toConvert.length) {
-      toast.error(t('noFilesReady'));
+      toast.error(t("noFilesReady"));
       return;
     }
 
     for (const entry of toConvert) {
       updateFile(entry.id, { status: "uploading" });
       try {
-        const quality = QUALITY_SETTINGS[entry.targetFormat]
-          ? entry.quality
-          : undefined;
+        const quality = QUALITY_SETTINGS[entry.targetFormat] ? entry.quality : undefined;
         const resolution = entry.resolution || undefined;
         const { jobId } = await submitVideoConversion(
           entry.file,
@@ -244,7 +247,7 @@ export default function VideoPage() {
         );
         updateFile(entry.id, { status: "pending", jobId });
       } catch {
-        updateFile(entry.id, { status: "failed", error: t('uploadFailed') });
+        updateFile(entry.id, { status: "failed", error: t("uploadFailed") });
       }
     }
   }, [files, updateFile, t]);
@@ -258,7 +261,10 @@ export default function VideoPage() {
     const done = files.filter((f) => f.status === "completed" && f.result);
     if (!done.length) return;
     await downloadZip(
-      done.map((entry) => ({ name: `${baseName(entry.file.name)}.${entry.targetFormat}`, blob: entry.result! })),
+      done.map((entry) => ({
+        name: `${baseName(entry.file.name)}.${entry.targetFormat}`,
+        blob: entry.result!,
+      })),
       "converted-videos.zip",
     );
   };
@@ -272,27 +278,18 @@ export default function VideoPage() {
   return (
     <main className="flex-1 flex flex-col items-center p-4 gap-6 max-w-4xl mx-auto w-full">
       <section className="w-full rounded-lg border bg-gradient-to-br from-muted/50 to-muted px-6 py-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t('subtitle')}
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
       </section>
 
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>{t('cardTitle')}</CardTitle>
-          <CardDescription>
-            {t('cardDescription')}
-          </CardDescription>
+          <CardTitle>{t("cardTitle")}</CardTitle>
+          <CardDescription>{t("cardDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Drop zone */}
-          <DropZone
-            accept="video/*"
-            onFiles={addFiles}
-            title={t('dropZone')}
-            hint={t('formats')}
-          />
+          <DropZone accept="video/*" onFiles={addFiles} title={t("dropZone")} hint={t("formats")} />
 
           {files.length > 0 && (
             <>
@@ -317,29 +314,32 @@ export default function VideoPage() {
                   }}
                 >
                   <SelectTrigger className="w-40">
-                    <SelectValue placeholder={t('convertAllTo')} />
+                    <SelectValue placeholder={t("convertAllTo")} />
                   </SelectTrigger>
                   <SelectContent>
-                    {formats?.output.filter((f) => !AUDIO_EXTRACT_FORMATS.includes(f)).map((f) => (
-                      <SelectItem key={f} value={f}>
-                        {f.toUpperCase()}
-                      </SelectItem>
-                    ))}
-                    <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{t('audioOnly')}</div>
-                    {formats?.output.filter((f) => AUDIO_EXTRACT_FORMATS.includes(f)).map((f) => (
-                      <SelectItem key={f} value={f}>
-                        {f.toUpperCase()}
-                      </SelectItem>
-                    ))}
+                    {formats?.output
+                      .filter((f) => !AUDIO_EXTRACT_FORMATS.includes(f))
+                      .map((f) => (
+                        <SelectItem key={f} value={f}>
+                          {f.toUpperCase()}
+                        </SelectItem>
+                      ))}
+                    <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+                      {t("audioOnly")}
+                    </div>
+                    {formats?.output
+                      .filter((f) => AUDIO_EXTRACT_FORMATS.includes(f))
+                      .map((f) => (
+                        <SelectItem key={f} value={f}>
+                          {f.toUpperCase()}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
 
-                <Button
-                  onClick={convertAll}
-                  disabled={isProcessing || readyCount === 0}
-                >
+                <Button onClick={convertAll} disabled={isProcessing || readyCount === 0}>
                   {isProcessing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  {isProcessing ? t('processing') : t('convertCount', { count: readyCount })}
+                  {isProcessing ? t("processing") : t("convertCount", { count: readyCount })}
                 </Button>
 
                 <div className="flex-1" />
@@ -347,13 +347,13 @@ export default function VideoPage() {
                 {doneCount > 0 && (
                   <Button variant="outline" onClick={downloadAll}>
                     <Download className="h-4 w-4 mr-2" />
-                    {t('downloadAll', { count: doneCount })}
+                    {t("downloadAll", { count: doneCount })}
                   </Button>
                 )}
 
                 <Button variant="ghost" onClick={clearAll} disabled={isProcessing}>
                   <Trash2 className="h-4 w-4 mr-2" />
-                  {t('clear')}
+                  {t("clear")}
                 </Button>
               </div>
 
@@ -361,8 +361,7 @@ export default function VideoPage() {
               <div className="space-y-2">
                 {files.map((entry) => {
                   const showQuality =
-                    entry.targetFormat in QUALITY_SETTINGS &&
-                    entry.status === "ready";
+                    entry.targetFormat in QUALITY_SETTINGS && entry.status === "ready";
 
                   return (
                     <div key={entry.id} className="rounded-lg border p-3 space-y-2">
@@ -370,9 +369,7 @@ export default function VideoPage() {
                         <Video className="h-10 w-10 text-muted-foreground shrink-0" />
 
                         <div className="min-w-0 flex-1">
-                          <span className="text-sm truncate block">
-                            {entry.file.name}
-                          </span>
+                          <span className="text-sm truncate block">{entry.file.name}</span>
                           {entry.width && entry.height && (
                             <span className="text-xs text-muted-foreground">
                               {entry.width}×{entry.height}
@@ -382,23 +379,26 @@ export default function VideoPage() {
 
                         <Select
                           value={entry.targetFormat || null}
-                          onValueChange={(v) =>
-                            updateFile(entry.id, targetFormatPatch(v ?? ""))
-                          }
+                          onValueChange={(v) => updateFile(entry.id, targetFormatPatch(v ?? ""))}
                           disabled={entry.status !== "ready"}
                         >
                           <SelectTrigger className="w-28 shrink-0">
-                            <SelectValue placeholder={t('format')} />
+                            <SelectValue placeholder={t("format")} />
                           </SelectTrigger>
                           <SelectContent>
                             {formats?.output
-                              .filter((f) => f !== entry.sourceFormat && !AUDIO_EXTRACT_FORMATS.includes(f))
+                              .filter(
+                                (f) =>
+                                  f !== entry.sourceFormat && !AUDIO_EXTRACT_FORMATS.includes(f),
+                              )
                               .map((f) => (
                                 <SelectItem key={f} value={f}>
                                   {f.toUpperCase()}
                                 </SelectItem>
                               ))}
-                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{t('audioOnly')}</div>
+                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+                              {t("audioOnly")}
+                            </div>
                             {formats?.output
                               .filter((f) => AUDIO_EXTRACT_FORMATS.includes(f))
                               .map((f) => (
@@ -440,52 +440,56 @@ export default function VideoPage() {
                       )}
 
                       {/* Quality + Resolution + Trim controls */}
-                      {entry.status === "ready" && entry.targetFormat && !AUDIO_EXTRACT_FORMATS.includes(entry.targetFormat) && (
-                        <div className="flex items-center gap-4 pl-13 flex-wrap">
-                          {showQuality && (
-                            <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
-                              <div className="flex items-center gap-3">
-                                <span className="text-xs text-muted-foreground w-20 shrink-0">
-                                  {t('crf', { crf: entry.quality })}
+                      {entry.status === "ready" &&
+                        entry.targetFormat &&
+                        !AUDIO_EXTRACT_FORMATS.includes(entry.targetFormat) && (
+                          <div className="flex items-center gap-4 pl-13 flex-wrap">
+                            {showQuality && (
+                              <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
+                                <div className="flex items-center gap-3">
+                                  <span className="text-xs text-muted-foreground w-20 shrink-0">
+                                    {t("crf", { crf: entry.quality })}
+                                  </span>
+                                  <Slider
+                                    min={0}
+                                    max={QUALITY_SETTINGS[entry.targetFormat].max}
+                                    step={1}
+                                    value={[entry.quality]}
+                                    onValueChange={(v) =>
+                                      updateFile(entry.id, { quality: Array.isArray(v) ? v[0] : v })
+                                    }
+                                    className="flex-1"
+                                  />
+                                </div>
+                                <span className="text-xs text-muted-foreground">
+                                  {t("crfHint")}
                                 </span>
-                                <Slider
-                                  min={0}
-                                  max={QUALITY_SETTINGS[entry.targetFormat].max}
-                                  step={1}
-                                  value={[entry.quality]}
-                                  onValueChange={(v) =>
-                                    updateFile(entry.id, { quality: Array.isArray(v) ? v[0] : v })
-                                  }
-                                  className="flex-1"
-                                />
                               </div>
-                              <span className="text-xs text-muted-foreground">
-                                {t('crfHint')}
-                              </span>
-                            </div>
-                          )}
-                          <Select
-                            // "" in state means original size; ORIGINAL_RESOLUTION exists only as
-                            // the Select item value, so it is never sent to the backend.
-                            value={entry.resolution || ORIGINAL_RESOLUTION}
-                            items={resolutionItems}
-                            onValueChange={(v) =>
-                              updateFile(entry.id, { resolution: v && v !== ORIGINAL_RESOLUTION ? v : "" })
-                            }
-                          >
-                            <SelectTrigger className="w-36 shrink-0">
-                              <SelectValue placeholder={t('resolution')} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {resolutionItems.map((r) => (
-                                <SelectItem key={r.value} value={r.value}>
-                                  {r.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
+                            )}
+                            <Select
+                              // "" in state means original size; ORIGINAL_RESOLUTION exists only as
+                              // the Select item value, so it is never sent to the backend.
+                              value={entry.resolution || ORIGINAL_RESOLUTION}
+                              items={resolutionItems}
+                              onValueChange={(v) =>
+                                updateFile(entry.id, {
+                                  resolution: v && v !== ORIGINAL_RESOLUTION ? v : "",
+                                })
+                              }
+                            >
+                              <SelectTrigger className="w-36 shrink-0">
+                                <SelectValue placeholder={t("resolution")} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {resolutionItems.map((r) => (
+                                  <SelectItem key={r.value} value={r.value}>
+                                    {r.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
 
                       {entry.status === "ready" && entry.duration > 0 && (
                         <div className="space-y-2 pl-13">
@@ -496,14 +500,19 @@ export default function VideoPage() {
                             onClick={() =>
                               updateFile(entry.id, {
                                 trimEnabled: !entry.trimEnabled,
-                                ...(!entry.trimEnabled ? {} : { trimStart: 0, trimEnd: Math.floor(entry.duration) }),
+                                ...(!entry.trimEnabled
+                                  ? {}
+                                  : { trimStart: 0, trimEnd: Math.floor(entry.duration) }),
                               })
                             }
                           >
                             <Scissors className="h-3 w-3 mr-1" />
                             {entry.trimEnabled
-                              ? t('trimRange', { start: formatTime(entry.trimStart), end: formatTime(entry.trimEnd) })
-                              : t('trim')}
+                              ? t("trimRange", {
+                                  start: formatTime(entry.trimStart),
+                                  end: formatTime(entry.trimEnd),
+                                })
+                              : t("trim")}
                           </Button>
                           {entry.trimEnabled && (
                             <div className="flex items-center gap-3">
@@ -531,10 +540,7 @@ export default function VideoPage() {
                       )}
 
                       {isUpscale(entry) && (
-                        <ConversionWarnings
-                          warnings={[]}
-                          infos={[{ key: "upscalingWarning" }]}
-                        />
+                        <ConversionWarnings warnings={[]} infos={[{ key: "upscalingWarning" }]} />
                       )}
 
                       <ConversionWarnings

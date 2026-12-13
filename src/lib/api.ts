@@ -44,9 +44,7 @@ export async function convertImage(
   return data;
 }
 
-export async function getImageMetadata(
-  file: File,
-): Promise<ImageMetadata> {
+export async function getImageMetadata(file: File): Promise<ImageMetadata> {
   const formData = new FormData();
   formData.append("file", file);
 

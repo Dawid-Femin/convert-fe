@@ -2,22 +2,21 @@
 
 import { useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { useTranslations } from 'next-intl';
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Download, Loader2, Trash2 } from "lucide-react";
 import { compressImage } from "@/lib/api";
 import { downloadBlob, downloadZip, formatSize } from "@/lib/files";
 import { DropZone } from "@/components/converter/drop-zone";
-import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
+import {
+  FileActions,
+  FileStatus,
+  SizeChange,
+  type FileRowState,
+} from "@/components/converter/file-row";
 import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 
 type Status = "ready" | "compressing" | "done" | "error";
@@ -57,34 +56,42 @@ function revokePreview(entry: { preview: string }) {
 }
 
 export default function CompressPage() {
-  const t = useTranslations('CompressPage');
-  const { files, addFiles: addEntries, updateFile, removeFile, clearFiles } =
-    useFileList<FileEntry>(revokePreview);
+  const t = useTranslations("CompressPage");
+  const {
+    files,
+    addFiles: addEntries,
+    updateFile,
+    removeFile,
+    clearFiles,
+  } = useFileList<FileEntry>(revokePreview);
 
-  const addFiles = useCallback((incoming: FileList | File[]) => {
-    const entries: FileEntry[] = [];
-    for (const file of Array.from(incoming)) {
-      if (file.size > MAX_FILE_SIZE) {
-        toast.error(t('exceedsLimit', { filename: file.name }));
-        continue;
+  const addFiles = useCallback(
+    (incoming: FileList | File[]) => {
+      const entries: FileEntry[] = [];
+      for (const file of Array.from(incoming)) {
+        if (file.size > MAX_FILE_SIZE) {
+          toast.error(t("exceedsLimit", { filename: file.name }));
+          continue;
+        }
+        const format = MIME_TO_FORMAT[file.type] ?? "";
+        if (!format || !COMPRESSIBLE_FORMATS.includes(format)) {
+          toast.error(t("unsupportedFormat", { filename: file.name }));
+          continue;
+        }
+        entries.push({
+          id: crypto.randomUUID(),
+          file,
+          preview: URL.createObjectURL(file),
+          format,
+          quality: format === "avif" ? 50 : 75,
+          palette: false,
+          status: "ready",
+        });
       }
-      const format = MIME_TO_FORMAT[file.type] ?? "";
-      if (!format || !COMPRESSIBLE_FORMATS.includes(format)) {
-        toast.error(t('unsupportedFormat', { filename: file.name }));
-        continue;
-      }
-      entries.push({
-        id: crypto.randomUUID(),
-        file,
-        preview: URL.createObjectURL(file),
-        format,
-        quality: format === "avif" ? 50 : 75,
-        palette: false,
-        status: "ready",
-      });
-    }
-    addEntries(entries);
-  }, [t, addEntries]);
+      addEntries(entries);
+    },
+    [t, addEntries],
+  );
 
   const clearAll = useCallback(() => {
     clearFiles();
@@ -94,7 +101,7 @@ export default function CompressPage() {
     mutationFn: async () => {
       const toCompress = files.filter((f) => f.status !== "done");
       if (!toCompress.length) {
-        toast.error(t('noFilesToCompress'));
+        toast.error(t("noFilesToCompress"));
         return;
       }
 
@@ -105,9 +112,7 @@ export default function CompressPage() {
       await Promise.allSettled(
         toCompress.map(async (entry) => {
           try {
-            const quality = QUALITY_FORMATS.includes(entry.format)
-              ? entry.quality
-              : undefined;
+            const quality = QUALITY_FORMATS.includes(entry.format) ? entry.quality : undefined;
             const palette = entry.format === "png" ? entry.palette : undefined;
             const blob = await compressImage(entry.file, quality, palette);
             updateFile(entry.id, { status: "done", result: blob });
@@ -117,7 +122,7 @@ export default function CompressPage() {
         }),
       );
     },
-    onSuccess: () => toast.success(t('compressionComplete')),
+    onSuccess: () => toast.success(t("compressionComplete")),
   });
 
   const downloadFile = (entry: FileEntry) => {
@@ -138,31 +143,31 @@ export default function CompressPage() {
   const doneCount = files.filter((f) => f.status === "done").length;
   const isCompressing = compressAllMutation.isPending;
 
-  const totalOriginal = files.filter((f) => f.status === "done" && f.result).reduce((s, f) => s + f.file.size, 0);
-  const totalCompressed = files.filter((f) => f.status === "done" && f.result).reduce((s, f) => s + f.result!.size, 0);
+  const totalOriginal = files
+    .filter((f) => f.status === "done" && f.result)
+    .reduce((s, f) => s + f.file.size, 0);
+  const totalCompressed = files
+    .filter((f) => f.status === "done" && f.result)
+    .reduce((s, f) => s + f.result!.size, 0);
 
   return (
     <main className="flex-1 flex flex-col items-center p-4 gap-6 max-w-4xl mx-auto w-full">
       <section className="w-full rounded-lg border bg-gradient-to-br from-muted/50 to-muted px-6 py-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t('subtitle')}
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
       </section>
 
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>{t('cardTitle')}</CardTitle>
-          <CardDescription>
-            {t('cardDescription')}
-          </CardDescription>
+          <CardTitle>{t("cardTitle")}</CardTitle>
+          <CardDescription>{t("cardDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <DropZone
             accept="image/jpeg,image/png,image/webp,image/avif,image/tiff"
             onFiles={addFiles}
-            title={t('dropZone')}
-            hint={t('formats')}
+            title={t("dropZone")}
+            hint={t("formats")}
           />
 
           {files.length > 0 && (
@@ -173,7 +178,7 @@ export default function CompressPage() {
                   disabled={isCompressing || readyCount === 0}
                 >
                   {isCompressing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  {isCompressing ? t('compressing') : t('compressCount', { count: readyCount })}
+                  {isCompressing ? t("compressing") : t("compressCount", { count: readyCount })}
                 </Button>
 
                 <div className="flex-1" />
@@ -182,21 +187,28 @@ export default function CompressPage() {
                   <>
                     <span className="text-xs text-muted-foreground">
                       {formatSize(totalOriginal)} → {formatSize(totalCompressed)}{" "}
-                      <span className={totalCompressed < totalOriginal ? "text-green-600" : "text-red-600"}>
+                      <span
+                        className={
+                          totalCompressed < totalOriginal ? "text-green-600" : "text-red-600"
+                        }
+                      >
                         ({totalCompressed < totalOriginal ? "-" : "+"}
-                        {Math.abs(Math.round(((totalCompressed - totalOriginal) / totalOriginal) * 100))}%)
+                        {Math.abs(
+                          Math.round(((totalCompressed - totalOriginal) / totalOriginal) * 100),
+                        )}
+                        %)
                       </span>
                     </span>
                     <Button variant="outline" onClick={downloadAll}>
                       <Download className="h-4 w-4 mr-2" />
-                      {t('downloadAll', { count: doneCount })}
+                      {t("downloadAll", { count: doneCount })}
                     </Button>
                   </>
                 )}
 
                 <Button variant="ghost" onClick={clearAll} disabled={isCompressing}>
                   <Trash2 className="h-4 w-4 mr-2" />
-                  {t('clear')}
+                  {t("clear")}
                 </Button>
               </div>
 
@@ -222,10 +234,7 @@ export default function CompressPage() {
                         result={entry.status === "done" ? entry.result?.size : undefined}
                       />
 
-                      <FileStatus
-                        state={FILE_ROW_STATE[entry.status]}
-                        className="w-20"
-                      />
+                      <FileStatus state={FILE_ROW_STATE[entry.status]} className="w-20" />
 
                       <FileActions
                         done={entry.status === "done"}
@@ -238,7 +247,7 @@ export default function CompressPage() {
                     {entry.status !== "done" && QUALITY_FORMATS.includes(entry.format) && (
                       <div className="flex items-center gap-3 pl-13">
                         <span className="text-xs text-muted-foreground w-20 shrink-0">
-                          {t('quality', { quality: entry.quality })}
+                          {t("quality", { quality: entry.quality })}
                         </span>
                         <Slider
                           min={1}
@@ -261,9 +270,7 @@ export default function CompressPage() {
                           onChange={(e) => updateFile(entry.id, { palette: e.target.checked })}
                           className="rounded"
                         />
-                        <span className="text-xs text-muted-foreground">
-                          {t('reducePalette')}
-                        </span>
+                        <span className="text-xs text-muted-foreground">{t("reducePalette")}</span>
                       </label>
                     )}
                   </div>

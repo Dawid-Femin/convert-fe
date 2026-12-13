@@ -1,5 +1,5 @@
-import Link from 'next/link';
-import './globals.css';
+import Link from "next/link";
+import "./globals.css";
 
 // Fallback for requests that never reach a valid [locale] segment, so no
 // locale or translations are available. The root layout only passes

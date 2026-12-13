@@ -42,10 +42,7 @@ export function uniqueName(name: string, taken: Set<string>) {
  * Packs the files into a ZIP archive and downloads it. Duplicate names get a
  * numeric suffix; JSZip would otherwise overwrite earlier files silently.
  */
-export async function downloadZip(
-  files: { name: string; blob: Blob }[],
-  zipName: string,
-) {
+export async function downloadZip(files: { name: string; blob: Blob }[], zipName: string) {
   const zip = new JSZip();
   const taken = new Set<string>();
   files.forEach(({ name, blob }) => zip.file(uniqueName(name, taken), blob));

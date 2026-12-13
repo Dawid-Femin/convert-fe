@@ -38,32 +38,27 @@ export function MobileNav({ open, onClose, links }: MobileNavProps) {
   }, [open, onClose]);
 
   // 3.8 — Focus trap: cycle Tab within panel
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key !== "Tab") return;
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key !== "Tab") return;
 
-      const focusableLinks = linkRefs.current.filter(
-        (ref): ref is HTMLAnchorElement => ref !== null
-      );
-      if (focusableLinks.length === 0) return;
+    const focusableLinks = linkRefs.current.filter((ref): ref is HTMLAnchorElement => ref !== null);
+    if (focusableLinks.length === 0) return;
 
-      const firstEl = focusableLinks[0];
-      const lastEl = focusableLinks[focusableLinks.length - 1];
+    const firstEl = focusableLinks[0];
+    const lastEl = focusableLinks[focusableLinks.length - 1];
 
-      if (e.shiftKey) {
-        if (document.activeElement === firstEl) {
-          e.preventDefault();
-          lastEl.focus();
-        }
-      } else {
-        if (document.activeElement === lastEl) {
-          e.preventDefault();
-          firstEl.focus();
-        }
+    if (e.shiftKey) {
+      if (document.activeElement === firstEl) {
+        e.preventDefault();
+        lastEl.focus();
       }
-    },
-    []
-  );
+    } else {
+      if (document.activeElement === lastEl) {
+        e.preventDefault();
+        firstEl.focus();
+      }
+    }
+  }, []);
 
   return (
     // 3.2 — Full-screen overlay with role="dialog", aria-modal="true", fixed, z-[60] (above Navbar z-50)
@@ -79,7 +74,7 @@ export function MobileNav({ open, onClose, links }: MobileNavProps) {
         // 3.9 — shadcn/ui color tokens for dark mode compatibility
         "bg-background text-foreground",
         // 3.3 — Slide-in/out animation
-        open ? "translate-x-0 pointer-events-auto" : "translate-x-full pointer-events-none"
+        open ? "translate-x-0 pointer-events-auto" : "translate-x-full pointer-events-none",
       )}
       onKeyDown={handleKeyDown}
     >
@@ -100,7 +95,7 @@ export function MobileNav({ open, onClose, links }: MobileNavProps) {
               // 3.5 & 3.9 — Active link highlighted with accent, others with muted
               pathname === href
                 ? "bg-accent text-accent-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent/50",
             )}
             tabIndex={open ? 0 : -1}
           >
