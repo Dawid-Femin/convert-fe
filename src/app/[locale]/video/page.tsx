@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
-import JSZip from "jszip";
-import { Upload, Download, Loader2, X, Trash2, Video, Scissors } from "lucide-react";
+import { Download, Loader2, Trash2, Video, Scissors } from "lucide-react";
 import {
   getVideoFormats,
   submitVideoConversion,
@@ -13,6 +12,11 @@ import {
   downloadVideoJob,
 } from "@/lib/api";
 import { ConversionWarnings, getVideoWarnings } from "@/components/conversion-warnings";
+import { baseName, downloadBlob, downloadZip } from "@/lib/files";
+import { DropZone } from "@/components/converter/drop-zone";
+import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
+import { useJobPolling } from "@/hooks/use-job-polling";
+import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -31,6 +35,15 @@ import {
 import { Slider } from "@/components/ui/slider";
 
 type Status = "ready" | "uploading" | "pending" | "active" | "completed" | "failed";
+
+const FILE_ROW_STATE: Record<Status, FileRowState> = {
+  ready: "ready",
+  uploading: "uploading",
+  pending: "working",
+  active: "working",
+  completed: "done",
+  failed: "error",
+};
 
 interface FileEntry {
   id: string;
@@ -67,7 +80,6 @@ function targetFormatPatch(targetFormat: string): { targetFormat: string; qualit
 }
 
 const AUDIO_EXTRACT_FORMATS = ["mp3", "wav", "flac", "aac", "ogg"];
-const POLL_INTERVAL = 1500;
 
 const ORIGINAL_RESOLUTION = "original";
 
@@ -134,97 +146,29 @@ function formatTime(seconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function baseName(filename: string) {
-  return filename.replace(/\.[^.]+$/, "");
-}
-
 export default function VideoPage() {
   const t = useTranslations('VideoPage');
-  const tCommon = useTranslations('Common');
   const tResolutions = useTranslations('Resolutions');
   // value -> label, also passed to <Select items> so the trigger shows the label
   const resolutionItems = RESOLUTIONS.map((r) => ({
     value: r.value || ORIGINAL_RESOLUTION,
     label: r.value ? r.label : tResolutions('original'),
   }));
-  const [files, setFiles] = useState<FileEntry[]>([]);
+  const { files, setFiles, addFiles: addEntries, updateFile, removeFile, clearFiles } =
+    useFileList<FileEntry>();
   const [globalFormat, setGlobalFormat] = useState("");
-  const [dragOver, setDragOver] = useState(false);
-  const pollRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
-  // Guards against duplicate work when a poll tick or a download outlives the
-  // 1.5 s interval: without them every tick re-downloaded a completed job,
-  // e.g. 48 downloads of one file on a 400 KB/s connection.
-  const pollInFlightRef = useRef(false);
-  const downloadingRef = useRef(new Set<string>());
 
   const { data: formats } = useQuery({
     queryKey: ["videoFormats"],
     queryFn: getVideoFormats,
   });
 
-  const updateFile = useCallback((id: string, patch: Partial<FileEntry>) => {
-    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-  }, []);
-
-  // Poll active jobs
-  useEffect(() => {
-    const activeJobs = files.filter(
-      (f) => f.jobId && (f.status === "pending" || f.status === "active"),
-    );
-
-    if (!activeJobs.length) {
-      if (pollRef.current) clearInterval(pollRef.current);
-      return;
-    }
-
-    pollRef.current = setInterval(async () => {
-      // Skip this tick while the previous one is still waiting for responses
-      if (pollInFlightRef.current) return;
-      pollInFlightRef.current = true;
-      try {
-        for (const entry of activeJobs) {
-          const jobId = entry.jobId;
-          if (!jobId) continue;
-          try {
-            const status = await getVideoJobStatus(jobId);
-            if (status.status === "completed") {
-              // Download in the background so other jobs keep updating; a job
-              // already being downloaded is not requested again
-              if (downloadingRef.current.has(jobId)) continue;
-              downloadingRef.current.add(jobId);
-              downloadVideoJob(jobId)
-                .then((blob) =>
-                  updateFile(entry.id, { status: "completed", progress: 100, result: blob }),
-                )
-                .catch(() => {
-                  // keep polling; the next tick retries the download
-                })
-                .finally(() => downloadingRef.current.delete(jobId));
-            } else if (status.status === "failed") {
-              updateFile(entry.id, { status: "failed", error: status.error });
-            } else {
-              updateFile(entry.id, {
-                status: status.status === "active" ? "active" : "pending",
-                progress: status.progress,
-              });
-            }
-          } catch {
-            // keep polling
-          }
-        }
-      } finally {
-        pollInFlightRef.current = false;
-      }
-    }, POLL_INTERVAL);
-
-    return () => clearInterval(pollRef.current);
-  }, [files, updateFile]);
+  useJobPolling({
+    files,
+    getStatus: getVideoJobStatus,
+    download: downloadVideoJob,
+    updateFile,
+  });
 
   const addFiles = useCallback(
     (incoming: FileList | File[]) => {
@@ -254,7 +198,7 @@ export default function VideoPage() {
           progress: 0,
         });
       }
-      setFiles((prev) => [...prev, ...entries]);
+      addEntries(entries);
 
       for (const entry of entries) {
         getVideoInfo(entry.file)
@@ -264,17 +208,13 @@ export default function VideoPage() {
           .catch(() => {});
       }
     },
-    [globalFormat, updateFile, t],
+    [globalFormat, updateFile, t, addEntries],
   );
 
-  const removeFile = useCallback((id: string) => {
-    setFiles((prev) => prev.filter((f) => f.id !== id));
-  }, []);
-
   const clearAll = useCallback(() => {
-    setFiles([]);
+    clearFiles();
     setGlobalFormat("");
-  }, []);
+  }, [clearFiles]);
 
   const convertAll = useCallback(async () => {
     const toConvert = files.filter((f) => f.status === "ready" && f.targetFormat);
@@ -307,38 +247,17 @@ export default function VideoPage() {
 
   const downloadFile = (entry: FileEntry) => {
     if (!entry.result) return;
-    const url = URL.createObjectURL(entry.result);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${baseName(entry.file.name)}.${entry.targetFormat}`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(entry.result, `${baseName(entry.file.name)}.${entry.targetFormat}`);
   };
 
   const downloadAll = async () => {
     const done = files.filter((f) => f.status === "completed" && f.result);
     if (!done.length) return;
-    const zip = new JSZip();
-    done.forEach((entry) =>
-      zip.file(`${baseName(entry.file.name)}.${entry.targetFormat}`, entry.result!),
+    await downloadZip(
+      done.map((entry) => ({ name: `${baseName(entry.file.name)}.${entry.targetFormat}`, blob: entry.result! })),
+      "converted-videos.zip",
     );
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "converted-videos.zip";
-    a.click();
-    URL.revokeObjectURL(url);
   };
-
-  const onDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setDragOver(false);
-      if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
-    },
-    [addFiles],
-  );
 
   const readyCount = files.filter((f) => f.targetFormat && f.status === "ready").length;
   const doneCount = files.filter((f) => f.status === "completed").length;
@@ -364,43 +283,12 @@ export default function VideoPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Drop zone */}
-          <div
-            role="button"
-            tabIndex={0}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={onDrop}
-            onClick={() => document.getElementById("video-input")?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ")
-                document.getElementById("video-input")?.click();
-            }}
-            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-              dragOver
-                ? "border-primary bg-primary/5"
-                : "border-muted-foreground/25 hover:border-primary/50"
-            }`}
-          >
-            <div className="flex flex-col items-center gap-2 text-muted-foreground">
-              <Upload className="h-8 w-8" />
-              <p>{t('dropZone')}</p>
-              <p className="text-xs">{t('formats')}</p>
-            </div>
-            <input
-              id="video-input"
-              type="file"
-              accept="video/*"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.length) addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </div>
+          <DropZone
+            accept="video/*"
+            onFiles={addFiles}
+            title={t('dropZone')}
+            hint={t('formats')}
+          />
 
           {files.length > 0 && (
             <>
@@ -517,75 +405,24 @@ export default function VideoPage() {
                           </SelectContent>
                         </Select>
 
-                        <span className="text-xs text-muted-foreground text-right shrink-0 whitespace-nowrap">
-                          {formatSize(entry.file.size)}
-                          {entry.status === "completed" && entry.result && (
-                            <>
-                              {" → "}
-                              {formatSize(entry.result.size)}
-                              {" "}
-                              <span
-                                className={
-                                  entry.result.size < entry.file.size
-                                    ? "text-green-600"
-                                    : "text-red-600"
-                                }
-                              >
-                                ({entry.result.size < entry.file.size ? "-" : "+"}
-                                {Math.abs(
-                                  Math.round(
-                                    ((entry.result.size - entry.file.size) /
-                                      entry.file.size) *
-                                      100,
-                                  ),
-                                )}
-                                %)
-                              </span>
-                            </>
-                          )}
-                        </span>
+                        <SizeChange
+                          original={entry.file.size}
+                          result={entry.status === "completed" ? entry.result?.size : undefined}
+                        />
 
-                        <span className="w-24 text-xs text-center shrink-0">
-                          {entry.status === "ready" && (
-                            <span className="text-muted-foreground">{tCommon('ready')}</span>
-                          )}
-                          {entry.status === "uploading" && (
-                            <span className="text-muted-foreground">{tCommon('uploading')}</span>
-                          )}
-                          {(entry.status === "pending" || entry.status === "active") && (
-                            <span className="flex items-center justify-center gap-1">
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                              {entry.progress}%
-                            </span>
-                          )}
-                          {entry.status === "completed" && (
-                            <span className="text-green-600">{tCommon('done')}</span>
-                          )}
-                          {entry.status === "failed" && (
-                            <span className="text-red-600" title={entry.error}>{tCommon('error')}</span>
-                          )}
-                        </span>
+                        <FileStatus
+                          state={FILE_ROW_STATE[entry.status]}
+                          progress={entry.progress}
+                          error={entry.error}
+                          className="w-24"
+                        />
 
-                        {entry.status === "completed" ? (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => downloadFile(entry)}
-                            aria-label={t('download')}
-                          >
-                            <Download className="h-4 w-4" />
-                          </Button>
-                        ) : (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => removeFile(entry.id)}
-                            disabled={entry.status !== "ready"}
-                            aria-label={t('remove')}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        )}
+                        <FileActions
+                          done={entry.status === "completed"}
+                          onDownload={() => downloadFile(entry)}
+                          onRemove={() => removeFile(entry.id)}
+                          removeDisabled={entry.status !== "ready"}
+                        />
                       </div>
 
                       {/* Progress bar for active conversions */}

@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from 'next-intl';
 import { toast } from "sonner";
-import JSZip from "jszip";
-import { Upload, Download, Loader2, X, Trash2 } from "lucide-react";
+import { Download, Loader2, Trash2 } from "lucide-react";
 import { compressImage } from "@/lib/api";
+import { downloadBlob, downloadZip, formatSize } from "@/lib/files";
+import { DropZone } from "@/components/converter/drop-zone";
+import { FileActions, FileStatus, SizeChange, type FileRowState } from "@/components/converter/file-row";
+import { useFileList } from "@/hooks/use-file-list";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,6 +21,13 @@ import {
 import { Slider } from "@/components/ui/slider";
 
 type Status = "ready" | "compressing" | "done" | "error";
+
+const FILE_ROW_STATE: Record<Status, FileRowState> = {
+  ready: "ready",
+  compressing: "working",
+  done: "done",
+  error: "error",
+};
 
 interface FileEntry {
   id: string;
@@ -42,21 +52,14 @@ const MIME_TO_FORMAT: Record<string, string> = {
   "image/tiff": "tiff",
 };
 
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+function revokePreview(entry: { preview: string }) {
+  URL.revokeObjectURL(entry.preview);
 }
 
 export default function CompressPage() {
   const t = useTranslations('CompressPage');
-  const tCommon = useTranslations('Common');
-  const [files, setFiles] = useState<FileEntry[]>([]);
-  const [dragOver, setDragOver] = useState(false);
-
-  const updateFile = useCallback((id: string, patch: Partial<FileEntry>) => {
-    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-  }, []);
+  const { files, addFiles: addEntries, updateFile, removeFile, clearFiles } =
+    useFileList<FileEntry>(revokePreview);
 
   const addFiles = useCallback((incoming: FileList | File[]) => {
     const entries: FileEntry[] = [];
@@ -80,21 +83,12 @@ export default function CompressPage() {
         status: "ready",
       });
     }
-    setFiles((prev) => [...prev, ...entries]);
-  }, [t]);
-
-  const removeFile = useCallback((id: string) => {
-    setFiles((prev) => {
-      const entry = prev.find((f) => f.id === id);
-      if (entry) URL.revokeObjectURL(entry.preview);
-      return prev.filter((f) => f.id !== id);
-    });
-  }, []);
+    addEntries(entries);
+  }, [t, addEntries]);
 
   const clearAll = useCallback(() => {
-    files.forEach((f) => URL.revokeObjectURL(f.preview));
-    setFiles([]);
-  }, [files]);
+    clearFiles();
+  }, [clearFiles]);
 
   const compressAllMutation = useMutation({
     mutationFn: async () => {
@@ -128,36 +122,17 @@ export default function CompressPage() {
 
   const downloadFile = (entry: FileEntry) => {
     if (!entry.result) return;
-    const url = URL.createObjectURL(entry.result);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = entry.file.name;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(entry.result, entry.file.name);
   };
 
   const downloadAll = async () => {
     const done = files.filter((f) => f.status === "done" && f.result);
     if (!done.length) return;
-    const zip = new JSZip();
-    done.forEach((entry) => zip.file(entry.file.name, entry.result!));
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "compressed-images.zip";
-    a.click();
-    URL.revokeObjectURL(url);
+    await downloadZip(
+      done.map((entry) => ({ name: entry.file.name, blob: entry.result! })),
+      "compressed-images.zip",
+    );
   };
-
-  const onDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setDragOver(false);
-      if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
-    },
-    [addFiles],
-  );
 
   const readyCount = files.filter((f) => f.status !== "done").length;
   const doneCount = files.filter((f) => f.status === "done").length;
@@ -183,40 +158,12 @@ export default function CompressPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div
-            role="button"
-            tabIndex={0}
-            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={onDrop}
-            onClick={() => document.getElementById("compress-input")?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ")
-                document.getElementById("compress-input")?.click();
-            }}
-            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-              dragOver
-                ? "border-primary bg-primary/5"
-                : "border-muted-foreground/25 hover:border-primary/50"
-            }`}
-          >
-            <div className="flex flex-col items-center gap-2 text-muted-foreground">
-              <Upload className="h-8 w-8" />
-              <p>{t('dropZone')}</p>
-              <p className="text-xs">{t('formats')}</p>
-            </div>
-            <input
-              id="compress-input"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif,image/tiff"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.length) addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </div>
+          <DropZone
+            accept="image/jpeg,image/png,image/webp,image/avif,image/tiff"
+            onFiles={addFiles}
+            title={t('dropZone')}
+            hint={t('formats')}
+          />
 
           {files.length > 0 && (
             <>
@@ -270,53 +217,22 @@ export default function CompressPage() {
                         </span>
                       </div>
 
-                      <span className="text-xs text-muted-foreground text-right shrink-0 whitespace-nowrap">
-                        {formatSize(entry.file.size)}
-                        {entry.status === "done" && entry.result && (
-                          <>
-                            {" → "}
-                            {formatSize(entry.result.size)}{" "}
-                            <span
-                              className={
-                                entry.result.size < entry.file.size
-                                  ? "text-green-600"
-                                  : "text-red-600"
-                              }
-                            >
-                              ({entry.result.size < entry.file.size ? "-" : "+"}
-                              {Math.abs(
-                                Math.round(
-                                  ((entry.result.size - entry.file.size) / entry.file.size) * 100,
-                                ),
-                              )}
-                              %)
-                            </span>
-                          </>
-                        )}
-                      </span>
+                      <SizeChange
+                        original={entry.file.size}
+                        result={entry.status === "done" ? entry.result?.size : undefined}
+                      />
 
-                      <span className="w-20 text-xs text-center shrink-0">
-                        {entry.status === "ready" && <span className="text-muted-foreground">{tCommon('ready')}</span>}
-                        {entry.status === "compressing" && <Loader2 className="h-4 w-4 animate-spin mx-auto" />}
-                        {entry.status === "done" && <span className="text-green-600">{tCommon('done')}</span>}
-                        {entry.status === "error" && <span className="text-red-600">{tCommon('error')}</span>}
-                      </span>
+                      <FileStatus
+                        state={FILE_ROW_STATE[entry.status]}
+                        className="w-20"
+                      />
 
-                      {entry.status === "done" ? (
-                        <Button size="icon" variant="ghost" onClick={() => downloadFile(entry)} aria-label={t('download')}>
-                          <Download className="h-4 w-4" />
-                        </Button>
-                      ) : (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => removeFile(entry.id)}
-                          disabled={entry.status === "compressing"}
-                          aria-label={t('remove')}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      )}
+                      <FileActions
+                        done={entry.status === "done"}
+                        onDownload={() => downloadFile(entry)}
+                        onRemove={() => removeFile(entry.id)}
+                        removeDisabled={entry.status === "compressing"}
+                      />
                     </div>
 
                     {entry.status !== "done" && QUALITY_FORMATS.includes(entry.format) && (
