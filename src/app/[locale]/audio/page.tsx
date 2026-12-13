@@ -68,6 +68,9 @@ const AUDIO_MIME_TO_FORMAT: Record<string, string> = {
   "audio/mpeg": "mp3",
   "audio/wav": "wav",
   "audio/x-wav": "wav",
+  // Other names for WAV, used by some systems (accepted by the backend too)
+  "audio/wave": "wav",
+  "audio/vnd.wave": "wav",
   "audio/flac": "flac",
   "audio/aac": "aac",
   "audio/ogg": "ogg",
