@@ -13,7 +13,11 @@
     "format": "Format",
     "quality": "Quality",
     "remove": "Remove",
-    "download": "Download"
+    "download": "Download",
+    "jobErrors": {
+      "unreadableInput": "The file could not be read. It may be damaged or not a valid media file.",
+      "conversionFailed": "Conversion failed."
+    }
   },
   "Navigation": {
     "home": "Home",

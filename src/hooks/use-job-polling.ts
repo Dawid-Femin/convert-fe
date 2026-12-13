@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 
 const POLL_INTERVAL = 1500;
 
@@ -18,6 +19,8 @@ export interface JobFile {
 export interface JobStatusResponse {
   status: "pending" | "active" | "completed" | "failed";
   progress: number;
+  /** Set by the backend for failed jobs; older backends send only `error`. */
+  errorCode?: "unreadable_input" | "conversion_failed";
   error?: string;
 }
 
@@ -34,6 +37,7 @@ interface UseJobPollingOptions {
  * has completed.
  */
 export function useJobPolling({ files, getStatus, download, updateFile }: UseJobPollingOptions) {
+  const t = useTranslations("Common.jobErrors");
   const pollRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   // Guards against duplicate work when a poll tick or a download outlives the
   // interval: without them every tick re-downloaded a completed job,
@@ -75,7 +79,11 @@ export function useJobPolling({ files, getStatus, download, updateFile }: UseJob
                 })
                 .finally(() => downloadingRef.current.delete(jobId));
             } else if (status.status === "failed") {
-              updateFile(entry.id, { status: "failed", error: status.error });
+              // Shown in the user's language; the backend's English text is not used
+              updateFile(entry.id, {
+                status: "failed",
+                error: t(status.errorCode === "unreadable_input" ? "unreadableInput" : "conversionFailed"),
+              });
             } else {
               updateFile(entry.id, {
                 status: status.status === "active" ? "active" : "pending",
@@ -92,5 +100,5 @@ export function useJobPolling({ files, getStatus, download, updateFile }: UseJob
     }, POLL_INTERVAL);
 
     return () => clearInterval(pollRef.current);
-  }, [files, getStatus, download, updateFile]);
+  }, [files, getStatus, download, updateFile, t]);
 }

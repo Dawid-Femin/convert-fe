@@ -13,7 +13,11 @@
     "format": "Format",
     "quality": "Jakość",
     "remove": "Usuń",
-    "download": "Pobierz"
+    "download": "Pobierz",
+    "jobErrors": {
+      "unreadableInput": "Nie udało się odczytać pliku. Może być uszkodzony lub nie jest prawidłowym plikiem multimedialnym.",
+      "conversionFailed": "Konwersja nie powiodła się."
+    }
   },
   "Navigation": {
     "home": "Start",

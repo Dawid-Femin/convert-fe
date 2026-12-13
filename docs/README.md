@@ -264,7 +264,8 @@ per-file options (quality, resolution, trim, bitrate, palette).
   polls pending/active jobs every 1.5 s, updates status and progress, and
   downloads each completed result exactly once (a job already downloading is
   not requested again, and a tick is skipped while the previous one is still
-  waiting)
+  waiting). A failed job gets a translated message chosen by the backend's
+  `errorCode` (`Common.jobErrors`), never the backend's own text
 - **`DropZone`** (`src/components/converter/drop-zone.tsx`) — takes `accept`,
   `onFiles`, `title`, `hint`
 - **`SizeChange`, `FileStatus`, `FileActions`**

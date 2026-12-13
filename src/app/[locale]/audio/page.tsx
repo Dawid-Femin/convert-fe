@@ -35,6 +35,10 @@ import { Slider } from "@/components/ui/slider";
 
 type Status = "ready" | "uploading" | "pending" | "active" | "completed" | "failed";
 
+// Rows can't be removed while their job is being uploaded or processed;
+// failed rows can, so they don't stay until "Clear"
+const IN_PROGRESS: Status[] = ["uploading", "pending", "active"];
+
 const FILE_ROW_STATE: Record<Status, FileRowState> = {
   ready: "ready",
   uploading: "uploading",
@@ -308,7 +312,7 @@ export default function AudioPage() {
                           done={entry.status === "completed"}
                           onDownload={() => downloadFile(entry)}
                           onRemove={() => removeFile(entry.id)}
-                          removeDisabled={entry.status !== "ready"}
+                          removeDisabled={IN_PROGRESS.includes(entry.status)}
                         />
                       </div>
 
